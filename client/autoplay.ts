@@ -27,6 +27,10 @@ window.WebSocket = class extends RealSocket {
     });
   }
 };
+// A reload is meant to bring another match, so give up the seat in this one.
+window.addEventListener("pagehide", () => {
+  if (socket?.readyState === RealSocket.OPEN) socket.send(JSON.stringify({ type: "leave" }));
+});
 await import("./main.ts");
 
 setInterval(() => {

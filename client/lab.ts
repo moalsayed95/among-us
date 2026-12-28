@@ -27,6 +27,10 @@ export function onCheat(action: () => void): void {
   panel.querySelector("#cheat")!.addEventListener("click", action);
 }
 
+export function onCut(action: () => void): void {
+  panel.querySelector("#cut")!.addEventListener("click", action);
+}
+
 export function showNumbers(unconfirmed: number, corrections: number): void {
   if (!isOpen) return;
   const text = `Steps on their way: ${unconfirmed}. Corrections: ${corrections}`;

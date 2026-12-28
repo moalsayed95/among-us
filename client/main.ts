@@ -1,7 +1,6 @@
 // The browser side: walk your own bird, send its steps, and draw everyone.
 import {
   type ClientMessage,
-  type Hello,
   isRoomCode,
   type Keys,
   type ServerMessage,
@@ -9,18 +8,21 @@ import {
   type Status,
 } from "../shared/protocol.ts";
 import { lightReach } from "../shared/light.ts";
+import { LOBBY_SEAT_SECONDS, SEAT_SECONDS } from "../shared/seat.ts";
 import { tideAt } from "../shared/tide.ts";
 import { onAction, showAction } from "./actions.ts";
+import { Connection } from "./connection.ts";
 import { draw } from "./draw.ts";
 import { OtherBirds } from "./interpolate.ts";
 import { showJobs, spotsOf } from "./jobs.ts";
 import { watchKeyboard } from "./keyboard.ts";
 import { onSabotage, showEmergency, trouble } from "./emergency.ts";
-import { delay, onCheat, showKnown, showNumbers, use } from "./lab.ts";
+import { delay, onCheat, onCut, showKnown, showNumbers, use } from "./lab.ts";
 import { showFate } from "./fate.ts";
 import { drawLobby, isOnJetty, onHostButton, showCode, showIsland, showLobby } from "./lobby.ts";
 import { bubblesNow, hearSaid, onMeeting, showMeeting } from "./meeting.ts";
 import { delayed } from "./network.ts";
+import { hideNotice, showLost, showRefused } from "./notice.ts";
 import { drawOver, showOver } from "./over.ts";
 import { OwnBird } from "./predict.ts";
 import { showRole } from "./roles.ts";
@@ -29,38 +31,55 @@ import { playSounds } from "./sounds.ts";
 import { showTide } from "./tide.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
-const notice = document.querySelector<HTMLElement>("#notice")!;
 const invite = document.querySelector<HTMLButtonElement>("#invite")!;
 
 const room = roomFromAddress();
 showCode(room);
 const scheme = location.protocol === "https:" ? "wss" : "ws";
-const socket = new WebSocket(`${scheme}://${location.host}/ws?room=${room}`);
 
 let status: Status | null = null;
 let latest: Snapshot | null = null;
 const NO_KEYS: Keys = { up: false, down: false, left: false, right: false };
 let keys = NO_KEYS;
 let ownBird: OwnBird | null = null;
-const otherBirds = new OtherBirds();
+let otherBirds = new OtherBirds();
 
 // Both directions go through the lab's delay, which is zero in a normal game.
-const send = delayed(delay, (message: ClientMessage) => {
-  if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
-});
+const send = delayed(delay, (message: ClientMessage) => connection.send(message));
 const receive = delayed(delay, (message: ServerMessage) => {
   // A status always arrives before the first snapshot that needs it.
-  if (message.type === "seat") keepSeat(room, message.secret);
+  if (message.type === "seat") sitDown(message.secret);
   else if (message.type === "status") status = message;
   else if (message.type === "said") hearSaid(message);
   else showSnapshot(message);
 });
+
+const connection = new Connection(`${scheme}://${location.host}/ws?room=${room}`, {
+  seat: () => mySeat(room),
+  onMessage: receive,
+  onLost: () => {
+    ownBird = null; // the picture stops: nothing we could show is still true
+    const isPlaying = status !== null && status.phase !== "lobby" && status.phase !== "over";
+    const seconds = status && (isPlaying ? SEAT_SECONDS : LOBBY_SEAT_SECONDS);
+    showLost(seconds, () => connection.connect());
+  },
+  onRefused: showRefused,
+});
+
+/** Every connection begins here. What we knew before may be old, so forget it. */
+function sitDown(secret: string): void {
+  keepSeat(room, secret);
+  status = latest = ownBird = null;
+  otherBirds = new OtherBirds();
+  hideNotice();
+}
 
 watchKeyboard((held) => {
   keys = held;
   if (Object.values(held).some(Boolean)) showIsland(true);
 });
 onCheat(() => ownBird?.cheat(150));
+onCut(() => connection.cut(5000));
 onHostButton((type) => send({ type }));
 onAction(send);
 onMeeting(send);
@@ -76,7 +95,7 @@ function frame(now: number): void {
   drawOver();
   if (!status || !latest || !ownBird) return;
 
-  if (socket.readyState === WebSocket.OPEN) {
+  if (connection.isOpen) {
     // The server ignores steps in every other phase, so do not predict any.
     const held = status.phase === "lobby" || status.phase === "roaming" ? keys : NO_KEYS;
     for (const step of ownBird.advance(seconds, held, tideAt(latest.tick))) send({ type: "input", ...step });
@@ -117,11 +136,6 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
-socket.addEventListener("open", () => {
-  socket.send(JSON.stringify({ type: "hello", seat: mySeat(room) } satisfies Hello));
-});
-socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as ServerMessage));
-
 function showSnapshot(snapshot: Snapshot): void {
   if (!status) return;
   latest = snapshot;
@@ -143,13 +157,6 @@ function showSnapshot(snapshot: Snapshot): void {
   ownBird ??= new OwnBird(mine, snapshot.lastStep);
   ownBird.correct(mine, snapshot.lastStep, tideAt(snapshot.tick));
 }
-
-socket.addEventListener("close", (event) => {
-  notice.querySelector("span")!.textContent = `${event.reason || "The connection is lost"}.`;
-  notice.hidden = false;
-});
-
-notice.querySelector("button")!.addEventListener("click", () => location.reload());
 
 invite.addEventListener("click", async () => {
   try {

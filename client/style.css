@@ -79,6 +79,8 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
   background: var(--ink);
   font-weight: 700;
 }
+#notice b { color: var(--lamp); font-variant-numeric: tabular-nums; }
+#notice b:empty { display: none; }
 
 /* The lobby on the jetty: dark text in the light of the lamp. */
 #lobby { position: absolute; inset: 0; }
