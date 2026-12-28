@@ -101,24 +101,26 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
 [data-view="jetty"] #lobby :focus-visible { outline-color: var(--ink); }
 [data-view="jetty"] #back { display: none; }
 
-#places {
+.row {
   position: absolute;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: repeat(10, 1fr);
+  grid-template-columns: repeat(var(--places, 10), minmax(0, 168px));
   height: clamp(66px, 10vh, 92px);
   margin: 0;
+  justify-content: center;
   padding: 0 2vw;
   list-style: none;
 }
-#places li { display: grid; align-content: start; justify-items: center; padding-top: 16px; font-size: clamp(14px, 1.28vw, 19px); line-height: 1.25; }
-#places b { font-weight: 700; }
-#places small { font-size: var(--small); color: #d8c3a5; }
-#places .you b { color: var(--lamp); }
-#places .free b { font-weight: 500; color: #b59c7d; }
+.row li { display: grid; align-content: start; justify-items: center; padding-top: 16px; font-size: clamp(14px, 1.28vw, 19px); line-height: 1.25; }
+.row b { font-weight: 700; }
+.row small { font-size: var(--small); color: #d8c3a5; }
+.row .you b { color: var(--lamp); }
+.row .wrecker :is(b, small) { color: var(--violet); }
+.row .free b { font-weight: 500; color: #b59c7d; }
 
 /* The lobby while you walk around: one bar at the bottom. */
-[data-view="island"] :is(#jetty, #lobby h1, #code, #places, #walk) { display: none; }
+body:not([data-phase="lobby"]) #walk, [data-view="island"] :is(#jetty, #lobby h1, #code, #places, #walk) { display: none; }
 [data-view="island"] #lobby { inset: auto 0 20px; display: grid; justify-items: center; pointer-events: none; }
 [data-view="island"] #welcome { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; padding: 12px 12px 12px 22px; border-radius: 12px; background: var(--ink); color: var(--foam); pointer-events: auto; }
 [data-view="island"] :is(#lobby-text, #lobby-buttons) { margin: 0; }
@@ -133,7 +135,7 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
 
 /* In a match: what you have to do on the left, how the night goes on the right. */
 #jobs, #hud { position: absolute; top: 16px; border-radius: 12px; background: rgb(8 38 30 / 0.93); pointer-events: none; }
-#stage:has(#meeting:not([hidden])) :is(#hud, #jobs) { display: none; }
+[data-phase="lobby"][data-view="jetty"] #hud, body:not([data-phase]) #hud, #stage:has(#meeting:not([hidden])) :is(#hud, #jobs) { display: none; }
 #jobs { left: 16px; width: 272px; padding: 16px 18px 14px; }
 #role { display: block; font: 400 24px / 1.1 var(--display); }
 #role[data-role="keeper"] { color: var(--lamp); }
@@ -142,12 +144,12 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
 #jobs ul { margin: 0; padding: 0; list-style: none; }
 #jobs li { position: relative; padding: 5px 0 5px 28px; font-weight: 700; line-height: 1.25; }
 #jobs li::before { content: ""; position: absolute; top: 8px; left: 1px; width: 16px; height: 16px; border: 2.5px solid var(--mist); border-radius: 4px; }
-#jobs li.done::before { border-color: var(--mist); background: linear-gradient(var(--mist) 0 0) 50% / 8px 8px no-repeat; }
+#jobs li.done::before { border: 0; background: var(--mist); clip-path: polygon(8% 52%, 24% 36%, 41% 54%, 78% 12%, 94% 27%, 42% 86%); }
 #jobs li.done { color: var(--mist); font-weight: 500; text-decoration: line-through; }
 #jobs li.done small { display: none; }
 #jobs small { display: block; color: var(--mist); font-size: var(--small); font-weight: 500; }
 
-#hud { right: 16px; width: 272px; padding: 4px 16px; }
+#hud { right: 16px; width: 294px; padding: 4px 16px; }
 #hud > div { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: center; padding: 12px 0; }
 #hud > div + div { border-top: 2px solid var(--storm-up); }
 #hud > [hidden] + div { border: 0; }
@@ -202,7 +204,7 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
 #roll button { display: grid; grid-template-columns: 50px 1fr; align-items: center; column-gap: 9px; min-height: 56px; padding: 2px 6px 2px 2px; border-color: transparent; text-align: left; line-height: 1.15; opacity: 1; }
 #roll button:enabled { background: var(--storm); }
 #roll button:enabled:hover { background: var(--storm-up); }
-#roll canvas { grid-row: span 2; width: 50px; height: 50px; }
+#roll canvas { grid-row: span 2; width: 48px; height: 48px; border-radius: 6px; background: var(--storm-up); }
 #roll b { align-self: end; font-size: 15px; }
 #roll b.fellow { color: var(--violet); }
 #roll small { align-self: start; min-height: 16px; color: var(--mist); font-size: 13px; font-weight: 500; }
@@ -211,7 +213,7 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
 #roll .missing { color: var(--mist); }
 #roll .missing b { text-decoration: line-through; }
 #roll .missing canvas { filter: grayscale(1) brightness(0.55); }
-.pebble { display: inline-block; width: 13px; height: 10px; margin-right: 4px; border-radius: 60% 50% 55% 45%; box-shadow: 0 0 0 1.5px var(--foam); animation: drop 0.4s backwards; }
+#roll .vote { width: 24px; height: 24px; margin: 2px 2px 0 0; border-radius: 50%; animation: drop 0.4s backwards; }
 #talk { flex: 1; min-height: 60px; overflow: auto; padding-top: 12px; border-top: 2px solid var(--storm-up); }
 #talk p { margin: 0 0 7px; overflow-wrap: anywhere; }
 #talk .echo { color: var(--mist); font-style: italic; }
@@ -227,23 +229,24 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
 
 /* The water closes over you. */
 #fate { position: absolute; z-index: 1; inset: 0; display: grid; align-content: center; padding: 0 9vw; background: #0a3f3f; animation: sink 0.9s ease-out; }
+#fate::before { content: ""; position: absolute; inset: 0 0 auto; height: 13vh; background: #14605a; clip-path: polygon(0 0, 100% 0, 100% 72%, 92% 88%, 83% 76%, 74% 94%, 64% 78%, 55% 92%, 46% 74%, 37% 90%, 28% 76%, 19% 96%, 9% 78%, 0 90%); }
+#fate canvas { position: absolute; right: 7vw; bottom: 6vh; height: min(76vh, 62vw); opacity: 0.55; animation: drown 4.5s ease-out both; }
+#fate :is(h2, p) { position: relative; }
 #fate h2 { max-width: 9em; margin-bottom: 0.3em; font-size: var(--huge); }
 #fate p { font-size: 22px; font-weight: 600; }
 
-/* The end: morning, or a dark tower. Then everyone finds out who was who. */
-#over { position: absolute; z-index: 2; inset: 0; display: grid; align-content: safe center; justify-items: start; padding: 28px 5vw; overflow: auto; animation: arrive 0.6s; }
-#over[data-winner="keeper"] { background: var(--lamp); color: var(--ink); }
-#over[data-winner="wrecker"] { background: #140e28; color: #e9e3ff; }
-#over h2 { font-size: var(--huge); }
+/* The end, on the same jetty: the lamp burns, or the tower is dark. */
+#over { position: absolute; z-index: 2; inset: 0; animation: arrive 0.6s; }
+#over canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#over > div { position: absolute; top: clamp(24px, 7vh, 72px); left: clamp(20px, 4.4vw, 80px); max-width: 56vw; }
+#over[data-winner="keeper"] { color: var(--ink); }
+#over[data-winner="wrecker"] { color: #e9e3ff; }
+#over h2 { font-size: clamp(40px, min(6vw, 11vh), 92px); }
 #over[data-winner="wrecker"] h2 { color: var(--violet); }
-#over p { font-size: 22px; font-weight: 600; }
-#over #over-result { margin-bottom: 8px; font: 400 clamp(24px, 2.6vw, 36px) / 1 var(--display); }
-#over-reason { margin-top: 12px; }
-#over-birds { display: flex; flex-wrap: wrap; gap: 20px 5vw; margin: clamp(18px, 4vh, 44px) 0; }
-#over-birds h3 { margin: 0 0 6px; font: 700 18px / 1.2 var(--text); }
-#over-birds ul { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
-#over-birds li { display: grid; justify-items: center; width: clamp(92px, 8.2vw, 124px); font-size: 15px; }
-#over-birds canvas { width: 100%; aspect-ratio: 1; }
+#over p { max-width: 24em; font-size: clamp(17px, 1.5vw, 22px); font-weight: 600; }
+#over #over-result { margin-bottom: 8px; font: 400 clamp(24px, 2.6vw, 38px) / 1 var(--display); }
+#over-reason { margin: 14px 0 20px; }
+#over .row { color: var(--foam); }
 #over[data-winner="keeper"] button.main { border-color: var(--ink); background: var(--ink); color: var(--foam); }
 #over #again { padding: 14px 24px; font-size: 19px; }
 
@@ -264,6 +267,7 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
 
 @keyframes arrive { from { opacity: 0; } }
 @keyframes sink { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes drown { from { translate: 0 -34vh; rotate: -9deg; } to { translate: 0 0; rotate: 5deg; } }
 @keyframes drop { from { opacity: 0; translate: 0 -14px; } }
 @keyframes row { from { translate: -26% 0; } to { translate: 60% 0; } }
 @keyframes rock { from { rotate: -3deg; } to { rotate: 3deg; } }
@@ -276,10 +280,14 @@ button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
 @media (max-width: 759px) {
   #welcome { right: 74px; }
   #lobby #lobby-buttons button { padding: 11px 14px; font-size: 16px; }
-  #places { grid-template-columns: repeat(5, 1fr); height: 108px; }
-  #places li { padding-top: 6px; font-size: 13px; }
-  #places small { font-size: 12px; }
+  .row { grid-template-columns: repeat(5, 1fr); height: 108px; }
+  .row li { padding-top: 6px; font-size: 13px; }
+  .row small { font-size: 12px; }
   #walk { display: none; }
+  #actions { bottom: 72px; }
+  .action { padding-right: 16px; font-size: 17px; }
+  [data-phase="meeting"] #corner, [data-phase="voting"] #corner { display: none; }
+  #fate { align-content: start; padding-top: 22vh; }
   #jobs, #hud { width: 44vw; padding-inline: 12px; font-size: 14px; }
   #hud svg { display: none; }
   #hud > div { grid-template-columns: 1fr; }

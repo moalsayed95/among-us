@@ -109,7 +109,7 @@ function rowFor(member: CrewMember, status: Status, canVote: boolean): HTMLEleme
   row.type = "button";
   row.dataset.id = id;
   row.disabled = !canVote || missing;
-  row.className = missing ? "missing" : chosen === id ? "chosen" : "";
+  row.className = missing ? "missing" : canVote && chosen === id ? "chosen" : "";
   row.append(portrait(bird));
 
   const name = document.createElement("b");
@@ -117,11 +117,11 @@ function rowFor(member: CrewMember, status: Status, canVote: boolean): HTMLEleme
   if (status.fellowWreckers.includes(id)) name.className = "fellow";
   const note = document.createElement("small");
   if (verdict) {
-    const pebbles = verdict.votes.filter((vote) => vote.for === id);
-    note.append(...pebbles.map((vote) => pebble(vote.from)));
+    const votes = verdict.votes.filter((vote) => vote.for === id);
+    note.append(...votes.map((vote) => voteFrom(vote.from)));
     if (missing && verdict.rowed !== id) note.textContent = "missing";
   } else if (missing) note.textContent = "missing";
-  else if (chosen === id) note.textContent = "press again to vote";
+  else if (chosen === id) note.textContent = "press again";
   else if (voted.includes(id)) note.textContent = "has voted";
   else if (ready.includes(id) && status.phase === "meeting") note.textContent = "ready";
   if (yourVote === id && !verdict) note.textContent = "your vote";
@@ -141,14 +141,14 @@ function cast(target: string): void {
   }
 }
 
-/** A small stone in the colour of the voter's coat. */
-function pebble(voter: string): HTMLElement {
-  const stone = document.createElement("i");
-  const bird = latest!.crew.find((member) => member.id === voter)?.bird ?? 0;
-  stone.className = "pebble";
-  stone.style.background = coatOf(bird);
-  stone.title = `The ${nameOf(voter)}'s vote`;
-  return stone;
+/** The voter's head. Its shape says who it is, and not only its colour. */
+function voteFrom(voter: string): HTMLElement {
+  const picture = portrait(latest!.crew.find((member) => member.id === voter)?.bird ?? 0);
+  picture.className = "vote";
+  picture.title = `The ${nameOf(voter)}'s vote`;
+  picture.setAttribute("role", "img");
+  picture.setAttribute("aria-label", picture.title);
+  return picture;
 }
 
 function showVerdict({ meeting }: Status): void {

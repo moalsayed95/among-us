@@ -44,6 +44,12 @@ const LOOKS: Record<(typeof BIRDS)[number], Look> = {
 /** The colour of a bird's coat, for everything else that belongs to it. */
 export const coatOf = (bird: number): string => LOOKS[BIRDS[bird] ?? "Gull"].coat;
 
+/** How high the middle of a bird's head is, and how big it is. */
+export function headOf(bird: number): { up: number; size: number } {
+  const { height, neck, head } = LOOKS[BIRDS[bird] ?? "Gull"];
+  return { up: height - 1 + neck + head * 0.72, size: head };
+}
+
 export type Pose = {
   /** Where the bird looks: 0 is right, a quarter turn is towards us. */
   yaw: number;

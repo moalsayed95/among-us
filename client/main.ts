@@ -18,7 +18,7 @@ import { showFate } from "./fate.ts";
 import { drawLobby, isOnJetty, onHostButton, showCode, showIsland, showLobby } from "./lobby.ts";
 import { bubblesNow, hearSaid, onMeeting, showMeeting } from "./meeting.ts";
 import { delayed } from "./network.ts";
-import { showOver } from "./over.ts";
+import { drawOver, showOver } from "./over.ts";
 import { OwnBird } from "./predict.ts";
 import { showRole } from "./roles.ts";
 import { playSounds } from "./sounds.ts";
@@ -66,6 +66,7 @@ function frame(now: number): void {
   lastFrame = now;
   requestAnimationFrame(frame);
   if (isOnJetty()) drawLobby();
+  drawOver();
   if (!status || !latest || !ownBird) return;
 
   if (socket.readyState === WebSocket.OPEN) {

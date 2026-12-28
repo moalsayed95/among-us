@@ -3,7 +3,7 @@
 // the picture makes room for the island, and only a small bar stays.
 import { BIRDS, MAX_PLAYERS, MIN_PLAYERS, type Status, wreckersFor } from "../shared/protocol.ts";
 import { flag } from "./art/flags.ts";
-import { drawJetty, type Standing } from "./art/jetty.ts";
+import { JettyRow } from "./row.ts";
 import { setText } from "./text.ts";
 
 const lobby = document.querySelector<HTMLElement>("#lobby")!;
@@ -18,17 +18,9 @@ const again = document.querySelector<HTMLButtonElement>("#again")!;
 const walk = document.querySelector<HTMLButtonElement>("#walk")!;
 const back = document.querySelector<HTMLButtonElement>("#back")!;
 
-const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const slots = Array.from({ length: MAX_PLAYERS }, () => {
-  const place = document.createElement("li");
-  place.append(document.createElement("b"), document.createElement("small"));
-  return place;
-});
-places.append(...slots);
-
-let crew: { id: string; bird: number; landed: number }[] = [];
-let light = 0;
-let lastTime = 0;
+const row = new JettyRow(canvas, places);
+row.show([], MAX_PLAYERS, () => ({ note: "", className: "" }));
+let count = 0;
 
 /** Calls `onPress` with what the host wants. "end" leads back to the lobby. */
 export function onHostButton(onPress: (type: "start" | "end") => void): void {
@@ -86,7 +78,7 @@ export function showLobby(status: Status): void {
   again.hidden = !isHost;
   if (!inLobby) return;
 
-  const count = status.crew.length;
+  count = status.crew.length;
   const missing = Math.max(0, MIN_PLAYERS - count);
   const host = BIRDS[status.crew.find((member) => member.id === status.host)?.bird ?? 0];
 
@@ -102,49 +94,13 @@ export function showLobby(status: Status): void {
   else if (isHost) setText(text, `Ready when you are. ${wreckers}.`);
   else setText(text, `The ${host} starts the match. ${wreckers}.`);
 
-  const now = performance.now() / 1000;
-  crew = status.crew.map(({ id, bird }) => crew.find((known) => known.id === id) ?? { id, bird, landed: now });
-  slots.forEach((slot, i) => {
-    const member = status.crew[i];
-    const notes = member ? [member.id === status.you && "You", member.id === status.host && "Host"] : [];
-    slot.className = !member ? "free" : member.id === status.you ? "you" : "";
-    setText(slot.children[0]!, member ? BIRDS[member.bird]! : "Free");
-    setText(slot.children[1]!, notes.filter(Boolean).join(", "));
+  row.show(status.crew, MAX_PLAYERS, ({ id }) => {
+    const notes = [id === status.you && "You", id === status.host && "Host"];
+    return { note: notes.filter(Boolean).join(", "), className: id === status.you ? "you" : "" };
   });
 }
 
-/** Paint the jetty. The names are part of the page, and the birds stand above them. */
+/** The more birds, the brighter the lamp, until there are enough to start. */
 export function drawLobby(): void {
-  const { width, height } = canvas.getBoundingClientRect();
-  if (width === 0 || height === 0) return;
-  const now = performance.now() / 1000;
-  const seconds = Math.min(0.1, now - lastTime);
-  lastTime = now;
-  // The more birds, the brighter the lamp, until there are enough to start.
-  const goal = 0.25 + 0.75 * Math.min(1, crew.length / MIN_PLAYERS);
-  light += (goal - light) * (calm.matches ? 1 : 1 - Math.exp(-4 * seconds));
-
-  const boxes = slots.map((slot) => slot.getBoundingClientRect());
-  const column = boxes[0]!.width;
-  const size = Math.min(1.8, column / 76, height / 500);
-  const front = boxes[0]!.top;
-  const standing: Standing[] = boxes.map((box, i) => {
-    const member = crew[i];
-    return {
-      bird: member ? member.bird : null,
-      x: box.left + box.width / 2,
-      y: box.top - 20 * size,
-      since: member && !calm.matches ? now - member.landed : 10,
-    };
-  });
-  drawJetty(canvas, {
-    width,
-    height,
-    deck: front - 40 * size,
-    front,
-    size,
-    places: standing,
-    light,
-    time: calm.matches ? 1 : now,
-  });
+  row.draw(0.25 + 0.75 * Math.min(1, count / MIN_PLAYERS));
 }

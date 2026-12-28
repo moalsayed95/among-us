@@ -127,6 +127,19 @@ test("the host starts the match, and latecomers are turned away", async () => {
   assert.equal(code, CLOSE.matchRunning);
 });
 
+test("the page finds its styles and fonts, and nothing else is handed out", async () => {
+  const site = address.replace("ws:", "http:").replace("/ws", "");
+  const page = await (await fetch(site)).text();
+  assert.match(page, /href="\/style\.css"/);
+  const styles = await fetch(`${site}/style.css`);
+  assert.equal(styles.headers.get("content-type"), "text/css; charset=utf-8");
+  for (const [, font] of (await styles.text()).matchAll(/url\("([^"]+)"\)/g)) {
+    const { status, headers } = await fetch(site + font);
+    assert.deepEqual([status, headers.get("content-type")], [200, "font/woff2"]);
+  }
+  assert.equal((await fetch(`${site}/fonts/LICENSE-figtree.txt`)).status, 404);
+});
+
 test("a bad room code is refused", async () => {
   const [code] = await once(join("no"), "close");
   assert.equal(code, CLOSE.badRoom);

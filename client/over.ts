@@ -1,14 +1,14 @@
 // The end of a match: who won, why, and who everybody really was.
-import { BIRDS, type CrewMember, type Role, type Status } from "../shared/protocol.ts";
-import { portrait } from "./portrait.ts";
+import { BIRDS, type Status } from "../shared/protocol.ts";
+import { JettyRow } from "./row.ts";
 import { setText } from "./text.ts";
 
 const screen = document.querySelector<HTMLElement>("#over")!;
 const title = screen.querySelector("h2")!;
 const reason = document.querySelector<HTMLElement>("#over-reason")!;
 const result = document.querySelector<HTMLElement>("#over-result")!;
-const birds = document.querySelector<HTMLElement>("#over-birds")!;
 const waiting = document.querySelector<HTMLElement>("#over-waiting")!;
+const row = new JettyRow(screen.querySelector("canvas")!, screen.querySelector("ol")!);
 
 const REASONS = {
   lamp: "Every job is done, and the lamp burns until morning.",
@@ -32,26 +32,17 @@ export function showOver(status: Status): void {
   const hostBird = BIRDS[crew.find((member) => member.id === host)?.bird ?? 0];
   setText(waiting, host === you ? "" : `The ${hostBird} can start another match.`);
 
+  // Now everyone may know, so the Wreckers stand together at the front of the row.
   const isWrecker = (id: string) => outcome.wreckers.includes(id);
-  const group = (label: string, was: Role, members: CrewMember[]) => {
-    const block = document.createElement("section");
-    block.className = was;
-    const heading = document.createElement("h3");
-    heading.textContent = label;
-    const row = document.createElement("ul");
-    for (const { id, bird } of members) {
-      const item = document.createElement("li");
-      const name = document.createElement("b");
-      name.textContent = BIRDS[bird]! + (id === you ? " (you)" : "");
-      item.append(portrait(bird), name);
-      row.append(item);
-    }
-    block.append(heading, row);
-    return block;
-  };
-  const wreckers = crew.filter(({ id }) => isWrecker(id));
-  birds.replaceChildren(
-    group(wreckers.length === 1 ? "The Wrecker" : "The Wreckers", "wrecker", wreckers),
-    group("The Keepers", "keeper", crew.filter(({ id }) => !isWrecker(id))),
-  );
+  const sorted = [...crew].sort((a, b) => Number(isWrecker(b.id)) - Number(isWrecker(a.id)));
+  row.show(sorted, sorted.length, ({ id }) => ({
+    note: (isWrecker(id) ? "Wrecker" : "Keeper") + (id === you ? ", you" : ""),
+    className: isWrecker(id) ? "wrecker" : id === you ? "you" : "",
+  }));
+}
+
+/** The lamp burns until morning, or the tower goes dark. */
+export function drawOver(): void {
+  const keepersWon = screen.dataset.winner === "keeper";
+  if (!screen.hidden) row.draw(keepersWon ? 1 : 0, !keepersWon);
 }

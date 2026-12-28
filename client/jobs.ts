@@ -36,7 +36,9 @@ export function showJobs(status: Status): void {
       const next = nextStep(job);
       const hint = document.createElement("small");
       const count = steps.length > 1 ? ` (${job.step + 1} of ${steps.length})` : "";
-      hint.textContent = next ? `${next.place}: ${next.what}${count}` : "";
+      // Most jobs are one step with the same name, so then the place is enough.
+      const what = next && next.what !== name ? `: ${next.what}${count}` : "";
+      hint.textContent = next ? next.place + what : "";
       item.append(hint);
       return item;
     }),

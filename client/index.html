@@ -37,7 +37,7 @@
               <button id="back" type="button">Back to the jetty</button>
             </div>
           </div>
-          <ol id="places" aria-label="Birds in this room"></ol>
+          <ol id="places" class="row" aria-label="Birds in this room"></ol>
         </section>
         <div id="corner">
           <button id="walk" type="button">Walk the island</button>
@@ -93,14 +93,18 @@
           </form>
         </section>
         <section id="over" aria-live="polite" hidden>
-          <p id="over-result"></p>
-          <h2></h2>
-          <p id="over-reason"></p>
-          <div id="over-birds"></div>
-          <button id="again" class="main" type="button" hidden>Play again</button>
-          <p id="over-waiting"></p>
+          <canvas></canvas>
+          <div>
+            <p id="over-result"></p>
+            <h2></h2>
+            <p id="over-reason"></p>
+            <button id="again" class="main" type="button" hidden>Play again</button>
+            <p id="over-waiting"></p>
+          </div>
+          <ol class="row" aria-label="Who was who"></ol>
         </section>
         <section id="fate" aria-live="assertive" hidden>
+          <canvas width="800" height="900"></canvas>
           <h2></h2>
           <p>You are an Echo now. The living cannot see or hear you.</p>
           <p id="fate-next"></p>

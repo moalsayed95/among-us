@@ -24,6 +24,8 @@ export type JettyScene = {
   places: Standing[];
   /** How strong the lamp burns, from 0 to 1. */
   light: number;
+  /** The Wreckers won, and the lamp is out. */
+  dark: boolean;
   /** Seconds. It stands still for people who asked for less motion. */
   time: number;
 };
@@ -37,7 +39,7 @@ const SEA_LINE = "#1c6451";
 const layers = { key: "", back: null as HTMLCanvasElement | null, front: null as HTMLCanvasElement | null };
 
 export function drawJetty(canvas: HTMLCanvasElement, scene: JettyScene): void {
-  const { width, height, deck, front, places, light, time } = scene;
+  const { width, height, deck, front, places, dark, time } = scene;
   const ratio = devicePixelRatio;
   if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
     canvas.width = Math.round(width * ratio);
@@ -55,15 +57,21 @@ export function drawJetty(canvas: HTMLCanvasElement, scene: JettyScene): void {
   brush.drawImage(layers.back!, 0, 0);
   brush.setTransform(ratio, 0, 0, ratio, 0, 0);
   brush.lineCap = brush.lineJoin = "round";
-  drawBeam(brush, scene);
+  if (!dark) drawBeam(brush, scene);
   drawRain(brush, scene);
   brush.setTransform(1, 0, 0, 1, 0, 0);
   brush.drawImage(layers.front!, 0, 0);
   brush.setTransform(ratio, 0, 0, ratio, 0, 0);
 
   const lamp = lampAt(scene);
-  ellipse(brush, lamp.x, lamp.y, 9 * lamp.scale, 13 * lamp.scale, light > 0.05 ? "#fff3cf" : "#3b5a50");
+  if (dark) box(brush, lamp.x - 15 * lamp.scale, lamp.y - 18 * lamp.scale, 30 * lamp.scale, 37 * lamp.scale, INK, 2);
+  ellipse(brush, lamp.x, lamp.y, 9 * lamp.scale, 13 * lamp.scale, dark ? "#2b2150" : "#fff3cf");
   drawWaves(brush, scene);
+  if (dark) {
+    // Take the light out of everything except the birds.
+    brush.fillStyle = "rgb(20 14 40 / 0.66)";
+    brush.fillRect(0, 0, width, height);
+  }
 
   const { size } = scene;
   for (const { bird, x, y, since } of places) {
