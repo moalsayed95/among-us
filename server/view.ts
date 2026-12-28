@@ -6,10 +6,16 @@ import { hostOf, type Match, type Player } from "./match.ts";
 // Each field is copied by name, so a secret in Player stays on the server until
 // somebody writes a line here that lets it out.
 
+/** The living cannot see Echoes. Echoes see everyone. */
+function maySee(viewer: Player, other: Player): boolean {
+  return viewer === other || other.alive || !viewer.alive;
+}
+
 /** What changes all the time: who is where. Sent on every tick. */
 export function snapshotFor(viewer: Player, match: Match): Snapshot {
   const players: PlayerView[] = [];
   for (const player of match.players.values()) {
+    if (!maySee(viewer, player)) continue;
     players.push({
       id: player.id,
       bird: player.bird,
@@ -17,6 +23,7 @@ export function snapshotFor(viewer: Player, match: Match): Snapshot {
       x: Math.round(player.x * 10) / 10,
       y: Math.round(player.y * 10) / 10,
       ...(player.work && { working: true }),
+      ...(!player.alive && { echo: true }),
     });
   }
   return { type: "snapshot", tick: match.tick, lastStep: viewer.lastStep, players };
@@ -41,6 +48,14 @@ export function statusFor(viewer: Player, match: Match): Status {
     crew: [...match.players.values()].map(({ id, bird }) => ({ id, bird })),
     role: viewer.role,
     fellowWreckers,
+    alive: viewer.alive,
+    strikeReadyAt: viewer.role === "wrecker" && viewer.alive ? viewer.strikeReadyAt : null,
+    lanterns: match.lanterns.map(({ id, bird, x, y }) => ({
+      id,
+      bird,
+      x: Math.round(x),
+      y: Math.round(y),
+    })),
     jobs: viewer.jobs.map(({ id, step }) => ({ id, step })),
     work: viewer.work && {
       id: viewer.work.job.id,

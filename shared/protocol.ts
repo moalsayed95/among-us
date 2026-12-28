@@ -19,11 +19,13 @@ export type Step = { number: number; keys: Keys };
 /**
  * Browser to server. "input" goes once per step, and a bird that stands still
  * sends nothing. "start" and "end" only count when they come from the host.
- * "work" says that the player holds the key, not that anything is finished.
+ * "work" says that the player holds the key, not that anything is finished, and
+ * "strike" does not say whom.
  */
 export type ClientMessage =
   | ({ type: "input" } & Step)
   | { type: "work"; on: boolean }
+  | { type: "strike" }
   | { type: "start" }
   | { type: "end" };
 
@@ -45,7 +47,12 @@ export type PlayerView = {
   y: number;
   /** Only there while the bird is working, or pretending to. Nobody can tell which. */
   working?: true;
+  /** Only there for an Echo, and only Echoes ever receive one. */
+  echo?: true;
 };
+
+/** What stays behind when a bird is dragged under. */
+export type Lantern = { id: string; bird: number; x: number; y: number };
 
 /** Server to browser, 20 times a second: only what changes all the time. */
 export type Snapshot = {
@@ -78,6 +85,11 @@ export type Status = {
   role: Role | null;
   /** The ids of the other Wreckers if you are one. Always empty for a Keeper. */
   fellowWreckers: string[];
+  /** False once you are an Echo. */
+  alive: boolean;
+  /** The tick from which you can strike. Always null for a Keeper. */
+  strikeReadyAt: number | null;
+  lanterns: Lantern[];
   /** Your own jobs. A Wrecker has a list too, to pretend with. */
   jobs: Job[];
   /** The job you are working on, and the ticks between which that happens. */
@@ -135,7 +147,9 @@ export function parseClientMessage(text: string): ClientMessage | null {
   }
 
   if (!isObject(data)) return null;
-  if (data.type === "start" || data.type === "end") return { type: data.type };
+  if (data.type === "start" || data.type === "end" || data.type === "strike") {
+    return { type: data.type };
+  }
   if (data.type === "work") {
     return typeof data.on === "boolean" ? { type: "work", on: data.on } : null;
   }

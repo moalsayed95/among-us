@@ -41,6 +41,9 @@ const LOOKS: Record<(typeof BIRDS)[number], Look> = {
   Petrel: { coat: "#86b83c", trim: "#527a1c", feather: "#4a4f5e", beak: "#23252e", beakTip: "#4a4f5e", legs: "#23252e", beakLength: 10, beakSize: 5, neck: 0, width: 17, height: 36, head: 14, eye: "#f0ece0" },
 };
 
+/** The colour of a bird's coat, for everything else that belongs to it. */
+export const coatOf = (bird: number): string => LOOKS[BIRDS[bird] ?? "Gull"].coat;
+
 export type Pose = {
   /** Where the bird looks: 0 is right, a quarter turn is towards us. */
   yaw: number;

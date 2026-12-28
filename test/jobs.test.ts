@@ -1,23 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { countJobs, startWork, stopWork } from "../server/jobs.ts";
-import { addPlayer, addStep, advance, createMatch, DEALING_TICKS, startMatch } from "../server/match.ts";
+import { addStep, advance } from "../server/match.ts";
 import { statusFor } from "../server/view.ts";
 import { isDone, JOB_REACH, JOBS, JOBS_EACH, jobWithinReach, nextStep } from "../shared/jobs.ts";
 import { placeName } from "../shared/map.ts";
 import { TICKS_PER_SECOND } from "../shared/ticks.ts";
 import { TIDE_TICKS } from "../shared/tide.ts";
 import { isFree } from "../shared/world.ts";
+import { play } from "./running.ts";
 
 const right = { up: false, down: false, left: false, right: true };
 
 /** A running match in which player 1 is the Wrecker. */
 function running() {
-  const match = createMatch();
-  const players = Array.from({ length: 4 }, () => addPlayer(match)!);
-  startMatch(match, players[0]!);
-  players.forEach((player, i) => (player.role = i === 1 ? "wrecker" : "keeper"));
-  for (let i = 0; i < DEALING_TICKS; i++) advance(match);
+  const { match, players } = play({ wreckers: [1] });
   return { match, players, keeper: players[0]!, wrecker: players[1]! };
 }
 

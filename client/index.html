@@ -121,6 +121,25 @@
       #jobs small { display: block; font-size: 13px; color: #b9d3d6; }
       #jobs li.done { color: #8fc7a3; text-decoration: line-through; }
       #jobs li.done small { display: none; }
+      canvas { transition: filter 1.2s; }
+      canvas.echo { filter: saturate(0.35) brightness(0.92) hue-rotate(12deg); }
+      #strike { background: #c9a7ff; color: #22133d; }
+      #strike kbd { background: #22133d; color: #c9a7ff; }
+      #strike:disabled { background: #453a5e; color: #cfc3e6; }
+      #fate {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        padding: 24px;
+        text-align: center;
+        background: radial-gradient(circle, rgb(38 92 112 / 0.94), rgb(6 24 36 / 0.97));
+        animation: sink 0.9s ease-out;
+      }
+      #fate[hidden] { display: none; }
+      #fate h2 { margin: 0 0 10px; font-size: clamp(34px, 6vw, 64px); line-height: 1.05; }
+      #fate p { margin: 3px 0; font-size: 21px; }
+      @keyframes sink { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
       #actions { position: absolute; bottom: 20px; left: 50%; translate: -50% 0; display: flex; gap: 12px; }
       .action {
         position: relative;
@@ -203,6 +222,7 @@
         </section>
         <div id="actions">
           <button id="use" class="action" type="button" hidden><i class="fill"></i><span><kbd>E</kbd><b></b></span></button>
+          <button id="strike" class="action" type="button" hidden><span><kbd>F</kbd><b></b></span></button>
         </div>
         <div id="hud">
           <div id="lamp" hidden>
@@ -212,6 +232,11 @@
           </div>
           <div id="tide"><span id="tide-name"></span><span id="tide-news"></span></div>
         </div>
+        <section id="fate" aria-live="assertive" hidden>
+          <h2></h2>
+          <p>You are an Echo now. The living cannot see or hear you.</p>
+          <p id="fate-next"></p>
+        </section>
         <section id="reveal" aria-live="assertive" hidden>
           <svg viewBox="0 0 220 320" aria-hidden="true">
             <path d="M60 78C60 10 160 10 160 78" fill="none" stroke="#1a2228" stroke-width="11" />

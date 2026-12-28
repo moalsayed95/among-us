@@ -12,6 +12,7 @@ import {
   startMatch,
 } from "./match.ts";
 import { startWork, stopWork } from "./jobs.ts";
+import { strike } from "./strike.ts";
 import { Post } from "./view.ts";
 
 // If a browser falls this far behind, skip its messages instead of queueing
@@ -71,6 +72,9 @@ export class Room {
       case "work":
         if (message.on) startWork(match, player);
         else stopWork(player);
+        break;
+      case "strike":
+        strike(match, player);
         break;
       case "start":
         startMatch(match, player);

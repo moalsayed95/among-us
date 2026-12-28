@@ -12,8 +12,9 @@ import {
   WORLD,
   wallsOf,
 } from "../shared/map.ts";
-import { BIRDS, type PlayerView } from "../shared/protocol.ts";
+import { BIRDS, type Lantern, type PlayerView } from "../shared/protocol.ts";
 import { drawBird } from "./art/bird.ts";
+import { ageOf, drawLantern, forgetLanterns } from "./art/lantern.ts";
 import { drawChannels } from "./art/channels.ts";
 import { type Brush, FONT } from "./art/brush.ts";
 import { paintGround } from "./art/ground.ts";
@@ -35,6 +36,7 @@ export type Scene = {
   fellowWreckers?: string[];
   /** Where your next jobs are. */
   spots?: Spot[];
+  lanterns?: Lantern[];
   /** How well the lamp burns, from 0 to 1. */
   lamp?: number;
 };
@@ -116,16 +118,23 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
       draw: () => {
         brush.save();
         brush.translate(player.x, player.y);
+        if (player.echo) {
+          brush.globalAlpha = 0.5;
+          brush.translate(0, -8 + Math.sin(time * 2.2 + player.bird) * 4);
+        }
         drawBird(brush, player.bird, { yaw, stride, walking, time });
         if (player.working) drawSparks(brush, time);
         brush.restore();
       },
     });
   }
+  for (const lantern of scene.lanterns ?? []) {
+    things.push({ y: lantern.y, draw: () => drawLantern(brush, lantern, ageOf(lantern, time)) });
+  }
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
 
-  drawNight(brush, view, scene.players, time, scene.lamp ?? 1);
+  drawNight(brush, view, [...scene.players, ...(scene.lanterns ?? [])], time, scene.lamp ?? 1);
   drawRain(brush, view, time);
   // Names come last, so night and walls never make them hard to read.
   for (const player of scene.players) {
@@ -136,6 +145,8 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
   drawSpots(brush, spots, time);
   if (you) drawArrows(brush, spots, you, view);
   if (you) drawPlace(brush, placeName(you), view);
+
+  forgetLanterns(scene.lanterns ?? []);
 
   const present = new Set(scene.players.map((player) => player.id));
   for (const id of motions.keys()) if (!present.has(id)) motions.delete(id);

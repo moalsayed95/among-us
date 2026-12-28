@@ -14,6 +14,7 @@ import { OtherBirds } from "./interpolate.ts";
 import { showJobs, spotsOf } from "./jobs.ts";
 import { watchKeyboard } from "./keyboard.ts";
 import { delay, onCheat, showKnown, showNumbers, use } from "./lab.ts";
+import { showFate } from "./fate.ts";
 import { onHostButton, showLobby } from "./lobby.ts";
 import { delayed } from "./network.ts";
 import { OwnBird } from "./predict.ts";
@@ -71,13 +72,15 @@ function frame(now: number): void {
   if (mine) players.push(use.prediction ? { ...mine, ...ownBird.position() } : mine);
 
   const ghost = use.ghost ? mine : undefined;
-  const { fellowWreckers, lamp } = status;
+  const { fellowWreckers, lanterns, lamp } = status;
+  canvas.classList.toggle("echo", !status.alive);
   draw(canvas, {
     tick: latest.tick,
     players,
     you,
     ghost,
     fellowWreckers,
+    lanterns,
     spots: spotsOf(status),
     lamp: status.phase === "lobby" ? 1 : lamp.done / lamp.total,
   });
@@ -96,6 +99,7 @@ function showSnapshot(snapshot: Snapshot): void {
   showTide(snapshot.tick);
   showJobs(status);
   showAction(status, snapshot);
+  showFate(status);
   showKnown(status, snapshot);
   const count = status.crew.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);

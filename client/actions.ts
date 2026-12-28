@@ -1,7 +1,9 @@
 // The action button and its key. It offers what the server would allow: both use
 // the same check, on the same positions. The server still has the last word.
 import { JOBS, jobWithinReach, nextStep } from "../shared/jobs.ts";
-import type { ClientMessage, Snapshot, Status } from "../shared/protocol.ts";
+import { BIRDS, type ClientMessage, type Snapshot, type Status } from "../shared/protocol.ts";
+import { nearestWithinReach } from "../shared/strike.ts";
+import { TICKS_PER_SECOND } from "../shared/ticks.ts";
 import { isTyping } from "./keyboard.ts";
 import { setText } from "./text.ts";
 
@@ -17,6 +19,14 @@ export function onAction(send: (message: ClientMessage) => void): void {
     send({ type: "work", on });
   };
 
+  const strikeNow = () => {
+    if (!strike.hidden && !strike.disabled) send({ type: "strike" });
+  };
+  strike.addEventListener("click", strikeNow);
+  window.addEventListener("keydown", (event) => {
+    if (event.code === "KeyF" && !event.repeat && !isTyping(event)) strikeNow();
+  });
+
   window.addEventListener("keydown", (event) => {
     if (event.code !== "KeyE" || event.repeat || isTyping(event)) return;
     if (!use.hidden) hold(true);
@@ -30,7 +40,27 @@ export function onAction(send: (message: ClientMessage) => void): void {
   window.addEventListener("pointercancel", () => hold(false));
 }
 
-export function showAction(status: Status, { tick, players }: Snapshot): void {
+const strike = document.querySelector<HTMLButtonElement>("#strike")!;
+const strikeText = strike.querySelector("b")!;
+
+function showStrike(status: Status, { tick, players }: Snapshot): void {
+  const { strikeReadyAt, fellowWreckers } = status;
+  strike.hidden = strikeReadyAt === null || status.phase !== "roaming";
+  if (strikeReadyAt === null) return;
+
+  const you = players.find((player) => player.id === status.you)!;
+  const others = players.filter(({ id }) => id !== status.you && !fellowWreckers.includes(id));
+  const victim = nearestWithinReach(you, others);
+  const seconds = Math.ceil((strikeReadyAt - tick) / TICKS_PER_SECOND);
+  strike.disabled = seconds > 0 || !victim;
+  if (seconds > 0) setText(strikeText, `Catching your breath, ${seconds}`);
+  else if (victim) setText(strikeText, `Drag the ${BIRDS[victim.bird]} under`);
+  else setText(strikeText, "Nobody is close enough");
+}
+
+export function showAction(status: Status, snapshot: Snapshot): void {
+  showStrike(status, snapshot);
+  const { tick, players } = snapshot;
   const you = players.find((player) => player.id === status.you);
   const { work } = status;
   const job = work

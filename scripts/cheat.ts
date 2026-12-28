@@ -71,7 +71,7 @@ result("Join again in a second tab", code === CLOSE.matchRunning, "The match has
 // leak is found even if it is not called "role".
 const expected = {
   snapshot: "type tick lastStep players".split(" "),
-  status: "type you phase phaseEndsAt host crew role fellowWreckers jobs work lamp".split(" "),
+  status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt lanterns jobs work lamp".split(" "),
   player: "id bird x y working".split(" "),
 };
 const leaks = new Map<string, string>();
