@@ -7,6 +7,7 @@ import { delay, onCheat, showNumbers, use } from "./lab.ts";
 import { onHostButton, showLobby } from "./lobby.ts";
 import { delayed } from "./network.ts";
 import { OwnBird } from "./predict.ts";
+import { showRole } from "./roles.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const status = document.querySelector<HTMLElement>("#status")!;
@@ -53,7 +54,7 @@ function frame(now: number): void {
   if (mine) players.push(use.prediction ? { ...mine, ...ownBird.position() } : mine);
 
   const ghost = use.ghost ? mine : undefined;
-  draw(canvas, { players, you, ghost });
+  draw(canvas, { players, you, ghost, fellowWreckers: latest.fellowWreckers });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);
 }
 requestAnimationFrame(frame);
@@ -64,6 +65,7 @@ function showSnapshot(snapshot: Snapshot): void {
   latest = snapshot;
   otherBirds.add(snapshot, performance.now());
   showLobby(snapshot);
+  showRole(snapshot);
   const count = latest.players.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
 

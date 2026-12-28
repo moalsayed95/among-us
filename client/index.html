@@ -65,6 +65,47 @@
       }
       #lobby-text { padding: 9px 16px; border-radius: 10px; background: #0c2b36; }
       #lobby-text[hidden] { display: none; }
+      #role { padding: 5px 14px; border-radius: 99px; }
+      #role[data-role="keeper"] { background: #ffd166; color: #23210f; }
+      #role[data-role="wrecker"] { background: #c9a7ff; color: #22133d; }
+      #role[hidden] { display: none; }
+
+      #reveal {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        padding: 16px;
+        text-align: center;
+        animation: arrive 0.4s;
+      }
+      #reveal[hidden] { display: none; }
+      #reveal[data-role="keeper"] {
+        background: radial-gradient(circle at 50% 38%, #f2a93b, #a4561f 32%, #0c2b36 78%);
+      }
+      #reveal[data-role="wrecker"] {
+        background: radial-gradient(circle at 50% 38%, #4b3479, #1f1638 45%, #0b0a17 85%);
+      }
+      #reveal svg { height: min(40vh, 340px); transform-origin: 50% 4%; animation: swing 2.6s ease-in-out infinite alternate; }
+      #reveal h2 { margin: 12px 0 6px; font-size: clamp(38px, 7vw, 76px); font-weight: 800; line-height: 1.05; }
+      #reveal p { margin: 4px 0; font-size: clamp(18px, 2.4vw, 26px); }
+      #reveal #reveal-countdown { margin-top: 22px; font-size: 18px; font-variant-numeric: tabular-nums; }
+      #flame { transform-origin: 110px 205px; }
+      #reveal[data-role="keeper"] #flame { animation: flicker 0.5s ease-in-out infinite alternate; }
+      #reveal[data-role="keeper"] #smoke { display: none; }
+      #reveal[data-role="wrecker"] #flame { animation: snuff 0.9s 0.5s both; }
+      #reveal[data-role="wrecker"] #glass { animation: darken 0.9s 0.5s both; }
+      #reveal[data-role="wrecker"] #smoke { animation: rise 2.4s 1.2s ease-out both; }
+      @keyframes arrive { from { opacity: 0; } }
+      @keyframes swing { from { rotate: -4deg; } to { rotate: 4deg; } }
+      @keyframes flicker { from { scale: 1 0.94; } to { scale: 0.95 1.06; } }
+      @keyframes snuff { 40% { scale: 1.2 0.7; } to { scale: 0; } }
+      @keyframes darken { to { fill: #2b2440; } }
+      @keyframes rise { from { opacity: 0; translate: 0 30px; } 40% { opacity: 0.8; } to { opacity: 0.5; translate: 0 0; } }
+      @media (prefers-reduced-motion: reduce) {
+        #reveal, #reveal * { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+      }
     </style>
   </head>
   <body>
@@ -72,6 +113,7 @@
       <h1>Wrecklight</h1>
       <span id="status" role="status">Connecting…</span>
       <span>Move with WASD or the arrow keys</span>
+      <span id="role" hidden></span>
       <button id="invite" type="button">Copy invite link</button>
     </header>
     <section id="lab" aria-label="Network lab" hidden>
@@ -89,6 +131,24 @@
         <span id="lobby-text" role="status"></span>
         <button id="start" type="button" hidden>Start the match</button>
       </div>
+      <section id="reveal" aria-live="assertive" hidden>
+        <svg viewBox="0 0 220 320" aria-hidden="true">
+          <path d="M60 78C60 10 160 10 160 78" fill="none" stroke="#1a2228" stroke-width="11" />
+          <path d="M78 74 92 48h36l14 26z" fill="#33414a" />
+          <rect x="42" y="72" width="136" height="24" rx="8" fill="#1a2228" />
+          <path id="glass" d="M56 96h108l12 146H44z" fill="#ffe9a8" />
+          <path id="flame" d="M110 122c30 36 34 52 34 66a34 34 0 0 1-68 0c0-14 6-22 14-32 4 8 8 10 12 10 4-16 2-28 8-44z" fill="#f0701a" />
+          <path id="smoke" d="M110 214c-22-18 18-30 0-52s14-28 2-50" fill="none" stroke="#b9add6" stroke-width="8" stroke-linecap="round" />
+          <rect x="100" y="212" width="20" height="30" rx="4" fill="#1a2228" />
+          <path d="M56 96 44 242M164 96l12 146M110 96V112" stroke="#1a2228" stroke-width="8" />
+          <rect x="34" y="240" width="152" height="34" rx="9" fill="#33414a" />
+          <rect x="24" y="268" width="172" height="20" rx="9" fill="#1a2228" />
+        </svg>
+        <h2 id="reveal-title"></h2>
+        <p id="reveal-goal"></p>
+        <p id="reveal-others"></p>
+        <p id="reveal-countdown"></p>
+      </section>
     </main>
     <script type="module" src="/client.js"></script>
   </body>
