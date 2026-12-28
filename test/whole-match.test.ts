@@ -11,7 +11,7 @@ import { TICKS_PER_SECOND } from "../shared/ticks.ts";
 
 const LONGEST = 20 * 60 * TICKS_PER_SECOND;
 
-type Report = { match: Match; meetings: number; strikes: number; bytesPerSecond: number };
+type Report = { match: Match; meetings: number; strikes: number; emergencies: number; bytesPerSecond: number };
 
 export function playWholeMatch(seed: number, count: number): Report {
   const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -25,9 +25,10 @@ export function playWholeMatch(seed: number, count: number): Report {
 
   let meetings = 0;
   let strikes = 0;
+  let emergencies = 0;
   let bytes = 0;
   while (match.phase !== "over" && match.tick < LONGEST) {
-    const before = { meeting: match.meeting, lanterns: match.lanterns.length };
+    const before = { meeting: match.meeting, lanterns: match.lanterns.length, emergency: match.emergency };
     for (const { player, brain } of birds) {
       for (const wish of brain.act()) {
         // Through the same check as a real message.
@@ -38,6 +39,7 @@ export function playWholeMatch(seed: number, count: number): Report {
       }
     }
     if (match.lanterns.length > before.lanterns) strikes += 1;
+    if (match.emergency && !before.emergency) emergencies += 1;
     advance(match);
     if (match.meeting && !before.meeting) meetings += 1;
     birds.forEach(({ player, brain, post }, i) => {
@@ -47,7 +49,7 @@ export function playWholeMatch(seed: number, count: number): Report {
       }
     });
   }
-  return { match, meetings, strikes, bytesPerSecond: (bytes / match.tick) * TICKS_PER_SECOND };
+  return { match, meetings, strikes, emergencies, bytesPerSecond: (bytes / match.tick) * TICKS_PER_SECOND };
 }
 
 test("practice birds play every match to an end", (t) => {
@@ -59,6 +61,7 @@ test("practice birds play every match to an end", (t) => {
   const sum = (pick: (report: Report) => number) => reports.reduce((all, one) => all + pick(one), 0);
   assert.ok(sum((report) => report.strikes) > 0, "nobody was dragged under");
   assert.ok(sum((report) => report.meetings) > 0, "nobody called a meeting");
+  assert.ok(sum((report) => report.emergencies) > 0, "nothing ever went wrong");
   // The limit from chapter 1, with ten birds in the room.
   const full = reports[6]!.bytesPerSecond;
   t.diagnostic(`ten birds: ${(full / 1000).toFixed(1)} KB/s to each player`);
