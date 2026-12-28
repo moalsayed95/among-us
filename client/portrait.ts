@@ -20,8 +20,9 @@ function paint(bird: number): HTMLCanvasElement {
   const picture = document.createElement("canvas");
   picture.width = picture.height = 96;
   const brush = picture.getContext("2d")!;
-  brush.translate(48, 88);
-  brush.scale(1.05, 1.05);
+  // The Heron is half as tall again as the Petrel, so leave room for its head.
+  brush.translate(46, 89);
+  brush.scale(0.88, 0.88);
   drawBird(brush, bird, STANDING);
   pictures.set(bird, picture);
   return picture;

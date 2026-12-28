@@ -112,7 +112,8 @@ function showSnapshot(snapshot: Snapshot): void {
   playSounds(status, snapshot);
   showKnown(status, snapshot);
   const count = status.crew.length;
-  setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
+  const hint = status.phase === "lobby" ? ". Walk with WASD or the arrow keys" : "";
+  setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"}${hint}`);
 
   const mine = snapshot.players.find((player) => player.id === status!.you);
   if (!mine) return;

@@ -62,12 +62,33 @@ result(
   `The server still says: ${cheat.latest.role}, ${cheat.latest.phase}.`,
 );
 
-// 2. Come in again through another tab, to watch or to get a second role.
+// 2. Play moves that are not theirs to make, or not from here.
+cheat.socket.send(JSON.stringify({ type: "work", on: true })); // no job within reach
+for (const message of [
+  { type: "strike" }, // a Keeper
+  { type: "report" }, // no lantern
+  { type: "ring" }, // the bell still rests
+  { type: "vote", for: before.players[0]!.id }, // no meeting
+  { type: "done", job: before.jobs[0]!.id }, // there is no such message
+]) {
+  cheat.socket.send(JSON.stringify(message));
+}
+const { tick } = cheat.latest;
+await until(() => cheat.latest.tick > tick + 5);
+result(
+  "Strike, ring the bell, vote, finish a job from here",
+  cheat.latest.phase === "roaming" &&
+    cheat.latest.players.length === PLAYERS &&
+    cheat.latest.jobs.every((job) => job.step === 0),
+  "Nobody is missing, no meeting began, and no job is done.",
+);
+
+// 3. Come in again through another tab, to watch or to get a second role.
 const late = new WebSocket(address);
 const [code] = await once(late, "close");
 result("Join again in a second tab", code === CLOSE.matchRunning, "The match has started, so the door is closed.");
 
-// 3. Search everything that arrived. We list every field we do not expect, so a
+// 4. Search everything that arrived. We list every field we do not expect, so a
 // leak is found even if it is not called "role".
 const expected = {
   snapshot: "type tick lastStep players".split(" "),

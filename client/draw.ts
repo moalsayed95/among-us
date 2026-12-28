@@ -155,7 +155,7 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
     if (text) drawBubble(brush, player, text);
   }
   const spots = scene.spots ?? [];
-  drawSpots(brush, spots, time);
+  drawSpots(brush, spots, you, time);
   if (you) drawArrows(brush, spots, you, view);
   if (you && !scene.isMeeting) drawPlace(brush, placeName(you), view);
 

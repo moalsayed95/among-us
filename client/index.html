@@ -104,6 +104,7 @@
       #lamp-bar { height: 12px; margin-top: 6px; border-radius: 6px; background: #071d25; overflow: hidden; }
       #lamp-oil { height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #f0701a, #ffd166); transition: width 1.5s; }
       #lamp-news { font-size: 14px; color: #b9d3d6; }
+      #stage:has(#meeting:not([hidden])) :is(#hud, #jobs) { display: none; }
       #hud [hidden], #jobs[hidden] { display: none; }
       #jobs {
         position: absolute;
@@ -189,8 +190,7 @@
         position: absolute;
         left: 0;
         right: 400px;
-        top: 50%;
-        translate: 0 -50%;
+        bottom: 36px;
         padding: 20px;
         text-align: center;
         background: rgb(8 28 40 / 0.93);

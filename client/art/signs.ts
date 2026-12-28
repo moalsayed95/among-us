@@ -6,7 +6,7 @@ import type { View } from "./weather.ts";
 export type Spot = Point & { label: string };
 
 /** A ring on the floor and a small flame above it. */
-export function drawSpots(brush: Brush, spots: Spot[], time: number): void {
+export function drawSpots(brush: Brush, spots: Spot[], you: Point | undefined, time: number): void {
   for (const { x, y } of spots) {
     const beat = (time * 0.7) % 1;
     brush.strokeStyle = `rgb(255 209 102 / ${0.9 * (1 - beat)})`;
@@ -14,26 +14,26 @@ export function drawSpots(brush: Brush, spots: Spot[], time: number): void {
     brush.beginPath();
     brush.ellipse(x, y, 16 + beat * 26, 8 + beat * 13, 0, 0, Math.PI * 2);
     brush.stroke();
+    // Once you are there, the flame would only hide your own face.
+    if (you && Math.hypot(you.x - x, you.y - y) < 60) continue;
     flame(brush, x, y - 62 + Math.sin(time * 3) * 4, 1);
   }
 }
 
-/** For every job off the screen, an arrow at the edge that points to it. */
+/** For every job off the screen, an arrow around you that points to it. */
 export function drawArrows(brush: Brush, spots: Spot[], you: Point, view: View): void {
   const middle = { x: view.left + view.width / 2, y: view.top + view.height / 2 };
-  const edge = { x: view.width / 2 - 70, y: view.height / 2 - 96 };
+  // Close enough to stay clear of the panels in the corners.
+  const reach = { x: Math.min(350, view.width / 2 - 70), y: Math.min(235, view.height / 2 - 90) };
   // Two jobs in one room need one arrow.
   const places = new Map(spots.map((spot) => [spot.label, spot]));
   for (const { x, y, label } of places.values()) {
-    const dx = x - you.x;
-    const dy = y - you.y;
     const seen =
       Math.abs(x - middle.x) < view.width / 2 - 20 && Math.abs(y - middle.y) < view.height / 2 - 20;
-    if (seen || Math.hypot(dx, dy) < 1) continue;
-    const shrink = Math.min(edge.x / Math.abs(dx || 1), edge.y / Math.abs(dy || 1));
-    const ax = middle.x + dx * shrink;
-    const ay = middle.y + dy * shrink;
-    const angle = Math.atan2(dy, dx);
+    if (seen) continue;
+    const angle = Math.atan2(y - you.y, x - you.x);
+    const ax = middle.x + Math.cos(angle) * reach.x;
+    const ay = middle.y + Math.sin(angle) * reach.y;
     brush.save();
     brush.translate(ax, ay);
     ellipse(brush, 0, 0, 21, 21, "rgb(12 43 54 / 0.9)");
