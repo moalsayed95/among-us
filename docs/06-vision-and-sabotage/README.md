@@ -22,6 +22,8 @@ Open <http://localhost:3000/?room=GAME1>. If port 3000 is taken, put `PORT=3006`
 
 The other keys are the same as in [chapter 5](../05-core-loop/README.md).
 
+To watch a whole match without playing, run `npm run watch` and open the link it prints. A practice bird plays the bird in your window too, and the terminal tells the story. Reload for another match.
+
 ## The rules
 
 - **Light.** A Keeper's lantern reaches 430 units, about a third of the screen's width to each side. A Wrecker's reaches 510. Walls stop it, open doors do not, and furniture is too low to matter.
