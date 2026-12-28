@@ -87,21 +87,21 @@ npm run load
 
 This adds rooms of ten birds, all walking, until the server falls behind.
 
-| Rooms | Players | Processor | To each player | Game speed |
-| --- | --- | --- | --- | --- |
-| 25 | 250 | 36% | 3.8 KB/s | 100% |
-| 50 | 500 | 54% | 3.2 KB/s | 100% |
-| 75 | 750 | 79% | 3.0 KB/s | 100% |
-| 100 | 1,000 | 106% | 2.9 KB/s | 99.5% |
-| 150 | 1,500 | 108% | 2.5 KB/s | 65% |
+| Rooms | Players | Fast laptop (Apple M4 Max) | Slow cloud computer (2.3 GHz) |
+| --- | --- | --- | --- |
+| 50 | 500 | 100% speed, processor at 40% | 100% speed, processor at 54% |
+| 100 | 1,000 | 100%, at 56% | 99.5%, at 106% |
+| 150 | 1,500 | 100%, at 59% | **65%**, at 108% |
+| 300 | 3,000 | 100%, at 96% | |
+| 400 | 4,000 | **80%**, at 107% | |
 
-This was a slow cloud computer with 2.3 GHz, and the players ran on it too. Your numbers will differ, so run it yourself. The processor can pass 100% because Node does a little work outside its one main thread.
+Each player receives about 3 KB a second. The players ran on the same computer, and each measurement ran once, so run it yourself. The processor can pass 100% because Node does a little work outside its one main thread.
 
 An overloaded server does not crash. Its ticks come late, so the night runs slower for everybody. That is worse than a full server, because it spoils every match. We had guessed a limit of 100 rooms in chapter 2. The slow computer reaches 100 with nothing left to spare, so the limit is now 60.
 
 ![Where the time goes](diagrams/04-where-the-time-goes.png)
 
-Measure before you make something faster. We expected the check for light and walls to be the problem. The biggest part is handing each message to the operating system, 20 times a second for every player. Nicer code would not change that. A second process does.
+Measure before you make something faster. We expected the check for light and walls to be the problem. The biggest part is handing each message to the operating system, 20 times a second for every player. Nicer code would not change that much. More processes can, and step 6 shows when they do not.
 
 ### Step 6: Several servers behind one address
 
@@ -115,11 +115,19 @@ npm run harbour -- 3
 
 **Break it on camera.** The harbour prints a `kill` command for every dock. Open two rooms and stop the dock of one. That match is over, and its players come back by themselves to a new lobby. The other room notices nothing.
 
-`npm run load -- 2` measures the same with two servers. On the slow computer, that carried 200 rooms at 99.6% speed instead of 100. The harbour itself was then at 100% of a processor:
+Now the surprise. We measured again on the fast laptop:
+
+| | 300 rooms | 400 rooms | 600 rooms |
+| --- | --- | --- | --- |
+| One server | 100% speed | 80% | |
+| Three servers behind the harbour, `npm run load -- 3` | 100% | 81% | |
+| The same three without it, `npm run load -- 3 direct` | 100% | **100%** | 65% |
+
+Three servers behind the harbour carry no more than one alone. The harbour was at 98% of a processor, because handing messages to the network is the expensive part, and it has to do that for everybody. **A new server only helps if you put it where the bottleneck is.** What stopped the direct run at 600 rooms we do not know. The players shared the computer, so it may have been the whole machine.
 
 ![The next bottleneck](diagrams/06-the-next-bottleneck.png)
 
-The harbour passes every byte along, so it becomes the next limit. The design from chapter 1 goes further: the browser asks once where its room is, and then connects there directly. We did not build that. It needs a public address and a certificate for every server, and it is only worth that with many thousands of players.
+So why keep the harbour? It shows that rooms can live anywhere, it survives the death of a server, and nothing else had to change for it. To carry more players, the design from chapter 1 goes one step further: the browser asks once where its room is, and then connects there directly. `npm run load` can do that, but the game itself cannot yet. On the internet it needs a public address and a certificate for every server, and one server is already enough for thousands of players.
 
 ## Decisions
 
@@ -136,7 +144,7 @@ The harbour passes every byte along, so it becomes the next limit. The design fr
 
 - **A new version ends running matches.** With several docks, an old one could finish its matches while new rooms go to a new one.
 - **A bird that leaves for good tells everyone.** After 60 seconds it is gone from the crew list, which is part of every status. The others have to learn it at some point.
-- **Nothing here is on the internet yet.** All numbers come from single computers, where the network is not a limit.
+- **Nothing here is on the internet yet.** Each number comes from a single computer, where the network is not a limit.
 
 ## Editing the diagrams
 

@@ -22,12 +22,12 @@
       "frameId": null,
       "index": "a0",
       "roundness": null,
-      "seed": 938306202,
+      "seed": 1936964725,
       "version": 2,
-      "versionNonce": 685401990,
+      "versionNonce": 1996239131,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false,
       "text": "4. Where the time goes",
@@ -59,12 +59,12 @@
       "frameId": null,
       "index": "a1",
       "roundness": null,
-      "seed": 401056774,
+      "seed": 2081173851,
       "version": 2,
-      "versionNonce": 906378202,
+      "versionNonce": 720323093,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false,
       "text": "One server process with 500 players on a slow cloud computer. How it spends its working time.",
@@ -98,17 +98,17 @@
       "roundness": {
         "type": 3
       },
-      "seed": 1993934682,
+      "seed": 1057908181,
       "version": 2,
-      "versionNonce": 1097828038,
+      "versionNonce": 808277435,
       "isDeleted": false,
       "boundElements": [
         {
           "type": "text",
-          "id": "hvyCL4cT0GboFvxfsNlgH"
+          "id": "_0fpgh9LFXYSorns-opo9"
         }
       ],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false
     },
@@ -133,17 +133,17 @@
       "roundness": {
         "type": 3
       },
-      "seed": 1151415110,
+      "seed": 1272139259,
       "version": 2,
-      "versionNonce": 1950724250,
+      "versionNonce": 877148021,
       "isDeleted": false,
       "boundElements": [
         {
           "type": "text",
-          "id": "q5VnZeStU8fkrPZ93hCt_"
+          "id": "BJbESD_Kvy0CctonIX_KN"
         }
       ],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false
     },
@@ -168,17 +168,17 @@
       "roundness": {
         "type": 3
       },
-      "seed": 934480922,
+      "seed": 139256629,
       "version": 2,
-      "versionNonce": 547274246,
+      "versionNonce": 1024517723,
       "isDeleted": false,
       "boundElements": [
         {
           "type": "text",
-          "id": "4-D17Q84Cf8s-5AW0prVj"
+          "id": "i_F_DHwW1BwQQP3I3KD5E"
         }
       ],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false
     },
@@ -203,17 +203,17 @@
       "roundness": {
         "type": 3
       },
-      "seed": 434559622,
+      "seed": 432920219,
       "version": 2,
-      "versionNonce": 1278774618,
+      "versionNonce": 94077141,
       "isDeleted": false,
       "boundElements": [
         {
           "type": "text",
-          "id": "tnQj-bCIiYd46Erroau9L"
+          "id": "jw8m29VwcEOXddlVRNYmu"
         }
       ],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false
     },
@@ -238,22 +238,22 @@
       "roundness": {
         "type": 3
       },
-      "seed": 7239898,
+      "seed": 328512661,
       "version": 2,
-      "versionNonce": 459607366,
+      "versionNonce": 1417241339,
       "isDeleted": false,
       "boundElements": [
         {
           "type": "text",
-          "id": "vbz0De6jfL0HMsGsMom3J"
+          "id": "dTdtbKGtl-vpX8jELLfw3"
         }
       ],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false
     },
     {
-      "id": "fz604frTRJdgMkGLc2zOI",
+      "id": "99S-PuIHFtn0cDnlwrajy",
       "type": "text",
       "x": 60,
       "y": 420,
@@ -271,12 +271,12 @@
       "frameId": null,
       "index": "a7",
       "roundness": null,
-      "seed": 1584765382,
+      "seed": 615402299,
       "version": 2,
-      "versionNonce": 53596698,
+      "versionNonce": 1417584181,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false,
       "text": "Each player gets 20 messages a second, and each one is a trip through the operating system.",
@@ -290,7 +290,7 @@
       "lineHeight": 1.25
     },
     {
-      "id": "TMUlQXEHOWsYV350nbqgO",
+      "id": "T3Dwal4WKbZKAYHfkAa14",
       "type": "text",
       "x": 60,
       "y": 465,
@@ -308,12 +308,12 @@
       "frameId": null,
       "index": "a8",
       "roundness": null,
-      "seed": 547245466,
+      "seed": 2090555893,
       "version": 2,
-      "versionNonce": 1595896966,
+      "versionNonce": 787041179,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false,
       "text": "Faster game rules would not help much. They are not where the time is.",
@@ -347,22 +347,22 @@
       "roundness": {
         "type": 3
       },
-      "seed": 2037018886,
+      "seed": 819407835,
       "version": 2,
-      "versionNonce": 1009024730,
+      "versionNonce": 131534741,
       "isDeleted": false,
       "boundElements": [
         {
           "type": "text",
-          "id": "kKRxIBwfKwrfTCLrE0Sty"
+          "id": "CdfTlPF7_OHnebCvrDOn0"
         }
       ],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false
     },
     {
-      "id": "Oy3FOPcem7LV-L2T9P1Aw",
+      "id": "tLRoMZxE1vkja8gQdylFO",
       "type": "arrow",
       "x": 928.5,
       "y": 655,
@@ -380,12 +380,12 @@
       "frameId": null,
       "index": "aA",
       "roundness": null,
-      "seed": 2104855130,
+      "seed": 1281774421,
       "version": 2,
-      "versionNonce": 1703605190,
+      "versionNonce": 1351819323,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false,
       "points": [
@@ -426,22 +426,22 @@
       "roundness": {
         "type": 3
       },
-      "seed": 1715626054,
+      "seed": 1381693563,
       "version": 2,
-      "versionNonce": 1134793626,
+      "versionNonce": 232412405,
       "isDeleted": false,
       "boundElements": [
         {
           "type": "text",
-          "id": "L6zjc18stji47PwtFUXPE"
+          "id": "whRMb61jHiM_0-kxAM9G1"
         }
       ],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false
     },
     {
-      "id": "RdAufQwe3yzE-R0CW2SQ6",
+      "id": "Nzu3wxPjihQTtXpYyg3AN",
       "type": "text",
       "x": 60,
       "y": 800,
@@ -459,12 +459,12 @@
       "frameId": null,
       "index": "aC",
       "roundness": null,
-      "seed": 1573334810,
+      "seed": 1330323637,
       "version": 2,
-      "versionNonce": 1757711110,
+      "versionNonce": 324624603,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857446,
+      "updated": 1798480665224,
       "link": null,
       "locked": false,
       "text": "It does not crash. It goes slower for everybody. So a server has to say \"full\" long before that.",
@@ -478,7 +478,7 @@
       "lineHeight": 1.25
     },
     {
-      "id": "hvyCL4cT0GboFvxfsNlgH",
+      "id": "_0fpgh9LFXYSorns-opo9",
       "type": "text",
       "x": 190.95907592773438,
       "y": 240,
@@ -496,12 +496,12 @@
       "frameId": null,
       "index": "aD",
       "roundness": null,
-      "seed": 1541541978,
+      "seed": 1913515605,
       "version": 3,
-      "versionNonce": 948099482,
+      "versionNonce": 70143989,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857447,
+      "updated": 1798480665225,
       "link": null,
       "locked": false,
       "text": "40%\nhanding messages to the network",
@@ -515,7 +515,7 @@
       "lineHeight": 1.25
     },
     {
-      "id": "q5VnZeStU8fkrPZ93hCt_",
+      "id": "BJbESD_Kvy0CctonIX_KN",
       "type": "text",
       "x": 873.0456237792969,
       "y": 240,
@@ -533,12 +533,12 @@
       "frameId": null,
       "index": "aE",
       "roundness": null,
-      "seed": 145945882,
+      "seed": 860314549,
       "version": 3,
-      "versionNonce": 686073094,
+      "versionNonce": 1486263771,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857447,
+      "updated": 1798480665225,
       "link": null,
       "locked": false,
       "text": "20%\nwalking, walls",
@@ -552,7 +552,7 @@
       "lineHeight": 1.25
     },
     {
-      "id": "4-D17Q84Cf8s-5AW0prVj",
+      "id": "i_F_DHwW1BwQQP3I3KD5E",
       "type": "text",
       "x": 1183.0379257202148,
       "y": 242.5,
@@ -570,12 +570,12 @@
       "frameId": null,
       "index": "aF",
       "roundness": null,
-      "seed": 1535721946,
+      "seed": 1504451861,
       "version": 3,
-      "versionNonce": 1088984666,
+      "versionNonce": 304777557,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857447,
+      "updated": 1798480665225,
       "link": null,
       "locked": false,
       "text": "15%\nbuild messages",
@@ -589,7 +589,7 @@
       "lineHeight": 1.25
     },
     {
-      "id": "tnQj-bCIiYd46Erroau9L",
+      "id": "jw8m29VwcEOXddlVRNYmu",
       "type": "text",
       "x": 1450.7349548339844,
       "y": 242.5,
@@ -607,12 +607,12 @@
       "frameId": null,
       "index": "aG",
       "roundness": null,
-      "seed": 1064826522,
+      "seed": 1286713973,
       "version": 3,
-      "versionNonce": 274076742,
+      "versionNonce": 1654465147,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857447,
+      "updated": 1798480665225,
       "link": null,
       "locked": false,
       "text": "10%\nmemory",
@@ -626,7 +626,7 @@
       "lineHeight": 1.25
     },
     {
-      "id": "vbz0De6jfL0HMsGsMom3J",
+      "id": "dTdtbKGtl-vpX8jELLfw3",
       "type": "text",
       "x": 1666.933967590332,
       "y": 242.5,
@@ -644,12 +644,12 @@
       "frameId": null,
       "index": "aH",
       "roundness": null,
-      "seed": 1160909658,
+      "seed": 1763548117,
       "version": 3,
-      "versionNonce": 1459141402,
+      "versionNonce": 2065209013,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857447,
+      "updated": 1798480665225,
       "link": null,
       "locked": false,
       "text": "15%\nthe rest",
@@ -663,11 +663,11 @@
       "lineHeight": 1.25
     },
     {
-      "id": "kKRxIBwfKwrfTCLrE0Sty",
+      "id": "CdfTlPF7_OHnebCvrDOn0",
       "type": "text",
-      "x": 216.80288696289062,
+      "x": 137.88458251953125,
       "y": 620,
-      "width": 546.3942260742188,
+      "width": 704.2308349609375,
       "height": 70,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -681,30 +681,30 @@
       "frameId": null,
       "index": "aI",
       "roundness": null,
-      "seed": 1862965274,
+      "seed": 1459968309,
       "version": 3,
-      "versionNonce": 1045928838,
+      "versionNonce": 1365842715,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857447,
+      "updated": 1798480665225,
       "link": null,
       "locked": false,
-      "text": "               100 rooms: 1,000 players\n               the night runs at full speed",
+      "text": "               100 rooms: the night runs at full speed\n               (300 rooms on a fast laptop)",
       "fontSize": 28,
       "fontFamily": 5,
       "textAlign": "center",
       "verticalAlign": "middle",
       "containerId": "f",
-      "originalText": "               100 rooms: 1,000 players\n               the night runs at full speed",
+      "originalText": "               100 rooms: the night runs at full speed\n               (300 rooms on a fast laptop)",
       "autoResize": true,
       "lineHeight": 1.25
     },
     {
-      "id": "L6zjc18stji47PwtFUXPE",
+      "id": "whRMb61jHiM_0-kxAM9G1",
       "type": "text",
-      "x": 1142.8028564453125,
+      "x": 1102.3147277832031,
       "y": 620,
-      "width": 574.394287109375,
+      "width": 655.3705444335938,
       "height": 70,
       "angle": 0,
       "strokeColor": "#1e1e1e",
@@ -718,21 +718,21 @@
       "frameId": null,
       "index": "aJ",
       "roundness": null,
-      "seed": 2096399578,
+      "seed": 533621397,
       "version": 3,
-      "versionNonce": 690374618,
+      "versionNonce": 698218517,
       "isDeleted": false,
       "boundElements": [],
-      "updated": 1798479857447,
+      "updated": 1798480665225,
       "link": null,
       "locked": false,
-      "text": "               150 rooms: 1,500 players\n               everything runs at two thirds",
+      "text": "               150 rooms: it runs at two thirds\n               (400 rooms on the laptop: at 80%)",
       "fontSize": 28,
       "fontFamily": 5,
       "textAlign": "center",
       "verticalAlign": "middle",
       "containerId": "g",
-      "originalText": "               150 rooms: 1,500 players\n               everything runs at two thirds",
+      "originalText": "               150 rooms: it runs at two thirds\n               (400 rooms on the laptop: at 80%)",
       "autoResize": true,
       "lineHeight": 1.25
     },
