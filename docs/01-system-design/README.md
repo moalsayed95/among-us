@@ -4,7 +4,7 @@ One server process owns each match, and every browser sees only what its player 
 
 ## The game: Wrecklight
 
-Wrecklight is an original social deduction game with its own name, characters, map, art and music. It shares a genre with Among Us, and so the same engineering problems, but copies none of its content. The name is a working title: a quick web search found no game called that, which is not a trademark check.
+Wrecklight is an original social deduction game with its own name, characters, map, art and music. It shares a genre with Among Us, and so the same engineering problems, but copies none of its content. A quick web search found no other game with this name, but that is not a trademark check.
 
 **Setting.** A storm closes in on Merrow Rock, a lighthouse island. The crew are seabirds in oilskin coats: a puffin, a heron, a pelican and so on, each with its own silhouette. Most are Keepers, who must keep the great lamp burning until morning. One or two are Wreckers, who want the ships on the rocks.
 
@@ -103,10 +103,10 @@ Within a tick, the server handles inputs in the order they arrived. If a Wrecker
 | Close calls | The server’s current positions, no rewinding | Perfect fairness at high ping | Players report unfair eliminations |
 | The tide | Calculated from the server tick | Nothing: both sides compute it from the same clock | We want random tides |
 
-**Two changes to the chapter plan**
+**What this means for the chapters**
 
-- **Build `viewFor(player)` in chapter 2, not chapter 4.** It can return everything at first. Adding a filter to an existing gate is easy; finding every place that leaks a role is not.
-- **Deploy at the end of chapter 2, not chapter 7.** Two tabs on one laptop have almost no delay, so the problem chapter 3 solves is invisible until the game runs on a real network.
+- **Chapter 2 includes the `viewFor(player)` gate.** It can return everything at first. Adding a filter to an existing gate is easy; finding every place that leaks a role is not.
+- **Chapter 2 ends with a deployment.** Two tabs on one laptop have almost no delay, so the problem chapter 3 solves is invisible until the game runs on a real network.
 
 ## The stack
 
@@ -129,7 +129,6 @@ The first version has no accounts, public matchmaking, voice chat, mobile app or
 
 **Open questions**
 
-- Do you like the name Wrecklight and the lighthouse setting? Both are easy to change until art begins.
 - Should Echoes see roles? This design says no, so an eliminated player has less to leak.
 - Where will it be hosted? This needs an answer by the end of chapter 2.
 
