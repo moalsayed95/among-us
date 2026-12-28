@@ -44,9 +44,10 @@ function snapshotWhere(socket: WebSocket, matches: (s: Snapshot) => boolean): Pr
   });
 }
 
-const press = (keys: object) =>
+const step = (number: number, keys: object) =>
   JSON.stringify({
     type: "input",
+    number,
     keys: { up: false, down: false, left: false, right: false, ...keys },
   });
 
@@ -56,11 +57,12 @@ test("one player moves and the other sees it", async () => {
   const start = await snapshotWhere(a, (s) => s.players.length === 2);
   const startX = start.players.find((p) => p.id === start.you)!.x;
 
-  a.send(press({ left: true }));
+  for (let number = 1; number <= 4; number++) a.send(step(number, { left: true }));
   const seen = await snapshotWhere(b, (s) =>
     s.players.some((p) => p.id === start.you && p.x < startX - 20),
   );
   assert.notEqual(seen.you, start.you);
+  await snapshotWhere(a, (s) => s.lastStep === 4);
 });
 
 test("a browser that claims a position is ignored", async () => {

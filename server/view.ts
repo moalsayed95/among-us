@@ -18,5 +18,11 @@ export function viewFor(viewer: Player, match: Match): Snapshot {
       y: Math.round(player.y * 10) / 10,
     });
   }
-  return { type: "snapshot", tick: match.tick, you: viewer.id, players };
+  return {
+    type: "snapshot",
+    tick: match.tick,
+    you: viewer.id,
+    lastStep: viewer.lastStep,
+    players,
+  };
 }
