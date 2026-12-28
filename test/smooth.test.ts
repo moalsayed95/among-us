@@ -93,7 +93,7 @@ test("a cheat who edits the position in the browser is pulled back", () => {
   const bird = new OwnBird(start);
   bird.cheat(150);
   assert.equal(bird.position().x, 1450);
-  bird.correct(start, 0);
-  for (let i = 0; i < 60; i++) bird.advance(1 / 60, still);
+  bird.correct(start, 0, "low");
+  for (let i = 0; i < 60; i++) bird.advance(1 / 60, still, "low");
   assert.ok(Math.abs(bird.position().x - start.x) < 0.1);
 });

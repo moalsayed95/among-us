@@ -76,7 +76,9 @@ const PATHS: { width: number; points: [number, number][] }[] = [
   { width: 56, points: [[2300, 770], [2290, 890], [2230, 1040]] },
   { width: 56, points: [[1200, 890], [1240, 700], [1340, 570], [1480, 470], [1600, 440]] },
   { width: 56, points: [[2020, 850], [1960, 690], [1850, 560], [1720, 470], [1600, 440]] },
-  { width: 56, points: [[620, 1310], [650, 1400], [760, 1420], [900, 1440], [1000, 1450]] },
+  // Down to the pontoon, and on from the other side.
+  { width: 56, points: [[620, 1310], [585, 1370], [592, 1440]] },
+  { width: 56, points: [[708, 1528], [735, 1450], [860, 1435], [1000, 1450]] },
 ];
 
 const FLOORS: Record<Room["style"], (brush: Brush, floor: Box) => void> = {

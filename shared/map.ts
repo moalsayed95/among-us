@@ -31,6 +31,48 @@ export const COVES: Round[] = [
   { x: 2790, y: 1740, radiusX: 220, radiusY: 160 },
 ];
 
+/** A long ditch that the sea fills and empties. */
+export type Channel = {
+  name: string;
+  points: Point[];
+  halfWidth: number;
+  /** True if low tide leaves sand to walk on, false if it is always too deep. */
+  sandy: boolean;
+  /** Boards that float level with the banks at high tide only. */
+  pontoon?: Point & { halfWidth: number; direction: [number, number] };
+};
+
+// One crossing opens when the other closes, so the island is never the same twice
+// in a row. There is always a longer way around: a test checks that.
+export const CHANNELS: Channel[] = [
+  {
+    name: "Drowned Path",
+    points: [
+      { x: 2330, y: 1990 },
+      { x: 2320, y: 1640 },
+      { x: 2230, y: 1420 },
+      { x: 2190, y: 1260 },
+      { x: 2240, y: 1080 },
+      { x: 2255, y: 950 },
+    ],
+    halfWidth: 52,
+    sandy: true,
+  },
+  {
+    name: "Seal Gut",
+    points: [
+      { x: 400, y: 1790 },
+      { x: 600, y: 1560 },
+      { x: 710, y: 1415 },
+      { x: 900, y: 1312 },
+      { x: 1190, y: 1180 },
+    ],
+    halfWidth: 42,
+    sandy: false,
+    pontoon: { x: 655, y: 1487, halfWidth: 46, direction: [0.797, 0.604] },
+  },
+];
+
 export const WALL_THICKNESS = 28;
 
 export const LIGHTHOUSE: Ring = {
@@ -201,7 +243,7 @@ export const ROUND_PROPS: RoundProp[] = [
   round("gorse", 900, 1370, 56, 30),
   round("gorse", 1430, 1690, 50, 27),
   round("gorse", 2880, 1130, 40, 24),
-  round("gorse", 620, 1480, 54, 28),
+  round("gorse", 440, 1400, 54, 28),
   round("gorse", 1120, 1060, 48, 26),
   round("lantern post", 1390, 1300, 10, 6),
   round("lantern post", 1810, 1300, 10, 6),

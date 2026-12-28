@@ -8,7 +8,8 @@ import {
   type Role,
   type Step,
 } from "../shared/protocol.ts";
-import { move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
+import { type Tide, tideAt } from "../shared/tide.ts";
+import { ashore, move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
 import { dealRoles } from "./roles.ts";
 
 /** How long everyone stands still to read their role. */
@@ -114,14 +115,17 @@ export function advance(match: Match): void {
     match.phase = "roaming";
     match.phaseEndsAt = null;
   }
+  const tide = tideAt(match.tick);
+  const turned = tide !== tideAt(match.tick - 1);
   for (const player of match.players.values()) {
+    if (turned) Object.assign(player, ashore(player, tide));
     if (match.phase === "dealing") {
       standStill(player);
       continue;
     }
     player.allowance = Math.min(player.allowance + CLOCK_SLACK, MAX_SAVED_STEPS);
-    walk(player);
-    if (player.waiting.length > COMFORTABLE_QUEUE) walk(player);
+    walk(player, tide);
+    if (player.waiting.length > COMFORTABLE_QUEUE) walk(player, tide);
   }
 }
 
@@ -133,11 +137,11 @@ function standStill(player: Player): void {
 }
 
 /** Do one waiting step, if there is one and the player has the time for it. */
-function walk(player: Player): void {
+function walk(player: Player, tide: Tide): void {
   if (player.allowance < 1) return;
   const step = player.waiting.shift();
   if (!step) return;
-  const { x, y } = move(player, step.keys, STEP_SECONDS);
+  const { x, y } = move(player, step.keys, STEP_SECONDS, tide);
   player.x = x;
   player.y = y;
   player.lastStep = step.number;

@@ -4,6 +4,7 @@ import {
   BELL,
   BOX_PROPS,
   type Box,
+  CHANNELS,
   COVES,
   doorPosts,
   halfDoor,
@@ -18,11 +19,12 @@ import {
   wallsOf,
 } from "./map.ts";
 import type { Keys } from "./protocol.ts";
+import { STEP_SECONDS, TICKS_PER_SECOND } from "./ticks.ts";
+import { isWater, type Tide, wayOut } from "./tide.ts";
 
 export type { Point };
 
-export const TICKS_PER_SECOND = 20;
-export const STEP_SECONDS = 1 / TICKS_PER_SECOND;
+export { STEP_SECONDS, TICKS_PER_SECOND };
 export const WALK_SPEED = 260; // world units per second
 
 const ROUND_THINGS: Round[] = [
@@ -37,7 +39,7 @@ const BOXES: Box[] = [...BOX_PROPS, ...ROOMS.flatMap(wallsOf)];
 export const BIRD = { radiusX: 16, radiusY: 8 };
 
 /** Where a bird stands after holding `keys` for `seconds`. */
-export function move(from: Point, keys: Keys, seconds: number): Point {
+export function move(from: Point, keys: Keys, seconds: number, tide: Tide): Point {
   let dx = Number(keys.right) - Number(keys.left);
   let dy = Number(keys.down) - Number(keys.up);
 
@@ -53,16 +55,17 @@ export function move(from: Point, keys: Keys, seconds: number): Point {
 
   // Getting out of one thing can push a bird into its neighbour, so try twice.
   // If there is still no room, the bird stays where it was.
-  const to = pushOut(pushOut(wanted));
-  return isFree(to) ? to : { x: from.x, y: from.y };
+  const to = pushOut(pushOut(wanted, tide), tide);
+  return isFree(to, tide) ? to : { x: from.x, y: from.y };
 }
 
 /** True where a bird can stand: on land, and not inside anything. */
-export function isFree(point: Point): boolean {
+export function isFree(point: Point, tide: Tide): boolean {
   const nearly = 0.999; // standing exactly against a wall is allowed
   return (
     depth(point, ISLAND) <= 1 / nearly &&
     !insideRing(point, LIGHTHOUSE, nearly) &&
+    !isWater(point, tide) &&
     ROUND_THINGS.every((thing) => depth(point, grown(thing)) >= nearly) &&
     BOXES.every(
       (box) =>
@@ -76,7 +79,7 @@ export function isFree(point: Point): boolean {
  * Moves a point that is inside something to its edge. Only the part of the step
  * that goes into the wall is lost, so birds slide along walls and do not stick.
  */
-function pushOut(point: Point): Point {
+function pushOut(point: Point, tide: Tide): Point {
   let { x, y } = point;
 
   for (const thing of ROUND_THINGS) {
@@ -86,6 +89,8 @@ function pushOut(point: Point): Point {
       y = thing.y + (y - thing.y) / inside;
     }
   }
+
+  for (const channel of CHANNELS) ({ x, y } = wayOut({ x, y }, channel, tide) ?? { x, y });
 
   if (insideRing({ x, y }, LIGHTHOUSE)) {
     const { inner, outer } = edges(LIGHTHOUSE);
@@ -113,6 +118,21 @@ function pushOut(point: Point): Point {
     y = ISLAND.y + (y - ISLAND.y) / fromCentre;
   }
   return { x, y };
+}
+
+/**
+ * The nearest free spot. When the tide turns, whatever is in the way of the
+ * water gets washed here.
+ */
+export function ashore(point: Point, tide: Tide): Point {
+  for (let away = 0; away < 600; away += 6) {
+    for (let turn = 0; turn < 32; turn++) {
+      const angle = (turn / 32) * Math.PI * 2;
+      const spot = { x: point.x + Math.cos(angle) * away, y: point.y + Math.sin(angle) * away };
+      if (isFree(spot, tide)) return spot;
+    }
+  }
+  return point;
 }
 
 /** The two lines a bird cannot cross: just inside a round wall, and just outside. */

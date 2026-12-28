@@ -84,6 +84,22 @@
       #role[data-role="wrecker"] { background: #c9a7ff; color: #22133d; }
       #role[hidden] { display: none; }
 
+      #hud {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        display: grid;
+        gap: 8px;
+        width: 250px;
+        pointer-events: none;
+      }
+      #hud > * { padding: 10px 14px; border-radius: 12px; background: rgb(12 43 54 / 0.88); }
+      #tide { border-left: 6px solid #d9c48f; }
+      #tide[data-tide="high"] { border-color: #4fb3c4; }
+      #tide-name { display: block; font-variant-numeric: tabular-nums; }
+      #tide-news { font-size: 14px; color: #b9d3d6; }
+      #tide.soon #tide-name { color: #ffd166; }
+
       #reveal {
         position: absolute;
         inset: 0;
@@ -145,6 +161,9 @@
         <div id="lobby">
           <span id="lobby-text" role="status"></span>
           <button id="start" type="button" hidden>Start the match</button>
+        </div>
+        <div id="hud">
+          <div id="tide"><span id="tide-name"></span><span id="tide-news"></span></div>
         </div>
         <section id="reveal" aria-live="assertive" hidden>
           <svg viewBox="0 0 220 320" aria-hidden="true">

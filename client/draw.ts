@@ -14,6 +14,7 @@ import {
 } from "../shared/map.ts";
 import { BIRDS, type PlayerView } from "../shared/protocol.ts";
 import { drawBird } from "./art/bird.ts";
+import { drawChannels } from "./art/channels.ts";
 import type { Brush } from "./art/brush.ts";
 import { paintGround } from "./art/ground.ts";
 import { BOX_PAINTERS, drawPost, ROUND_PAINTERS } from "./art/props.ts";
@@ -22,6 +23,8 @@ import { drawNight, drawRain, drawWater, type View } from "./art/weather.ts";
 
 /** What is on the island in one frame. */
 export type Scene = {
+  /** The newest tick, which decides where the water stands. */
+  tick: number;
   players: PlayerView[];
   /** The id of your own bird. */
   you: string;
@@ -92,6 +95,7 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
     view.height,
   );
   drawWater(brush, time);
+  drawChannels(brush, scene.tick, time);
   if (scene.ghost) drawGhost(brush, scene.ghost);
 
   const things: { y: number; draw: () => void }[] = [];

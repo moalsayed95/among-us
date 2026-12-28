@@ -7,6 +7,7 @@ import {
   type Snapshot,
   type Status,
 } from "../shared/protocol.ts";
+import { tideAt } from "../shared/tide.ts";
 import { draw } from "./draw.ts";
 import { OtherBirds } from "./interpolate.ts";
 import { watchKeyboard } from "./keyboard.ts";
@@ -15,6 +16,7 @@ import { onHostButton, showLobby } from "./lobby.ts";
 import { delayed } from "./network.ts";
 import { OwnBird } from "./predict.ts";
 import { showRole } from "./roles.ts";
+import { showTide } from "./tide.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const statusLine = document.querySelector<HTMLElement>("#status")!;
@@ -55,7 +57,7 @@ function frame(now: number): void {
   if (socket.readyState === WebSocket.OPEN) {
     // The server ignores steps while roles are dealt, so do not predict any.
     const held = status.phase === "dealing" ? NO_KEYS : keys;
-    for (const step of ownBird.advance(seconds, held)) send({ type: "input", ...step });
+    for (const step of ownBird.advance(seconds, held, tideAt(latest.tick))) send({ type: "input", ...step });
   }
 
   // Two clocks in one picture: you are drawn now, everyone else a moment ago.
@@ -66,7 +68,8 @@ function frame(now: number): void {
   if (mine) players.push(use.prediction ? { ...mine, ...ownBird.position() } : mine);
 
   const ghost = use.ghost ? mine : undefined;
-  draw(canvas, { players, you, ghost, fellowWreckers: status.fellowWreckers });
+  const { fellowWreckers } = status;
+  draw(canvas, { tick: latest.tick, players, you, ghost, fellowWreckers });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);
 }
 requestAnimationFrame(frame);
@@ -79,6 +82,7 @@ function showSnapshot(snapshot: Snapshot): void {
   otherBirds.add(snapshot, performance.now());
   showLobby(status);
   showRole(status, snapshot.tick);
+  showTide(snapshot.tick);
   showKnown(status, snapshot);
   const count = status.crew.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
@@ -86,7 +90,7 @@ function showSnapshot(snapshot: Snapshot): void {
   const mine = snapshot.players.find((player) => player.id === status!.you);
   if (!mine) return;
   ownBird ??= new OwnBird(mine);
-  ownBird.correct(mine, snapshot.lastStep);
+  ownBird.correct(mine, snapshot.lastStep, tideAt(snapshot.tick));
 }
 
 socket.addEventListener("close", (event) => {
