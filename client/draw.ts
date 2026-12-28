@@ -1,5 +1,6 @@
 // Turns a scene into a picture. It only reads: drawing never changes the game.
 import {
+  BELL,
   type Box,
   BOX_PROPS,
   doorPosts,
@@ -20,6 +21,7 @@ import { type Brush, FONT } from "./art/brush.ts";
 import { paintGround } from "./art/ground.ts";
 import { BOX_PAINTERS, drawPost, ROUND_PAINTERS } from "./art/props.ts";
 import { drawPorthole, drawRingSlice, drawWall, RING_TALL } from "./art/walls.ts";
+import { drawBubble } from "./art/bubble.ts";
 import { drawArrows, drawSparks, drawSpots, type Spot } from "./art/signs.ts";
 import { drawNight, drawRain, drawWater, type View } from "./art/weather.ts";
 
@@ -37,6 +39,10 @@ export type Scene = {
   /** Where your next jobs are. */
   spots?: Spot[];
   lanterns?: Lantern[];
+  /** What birds are saying, by id. */
+  bubbles?: Map<string, string>;
+  /** In a meeting everyone looks at the bell, wherever their bird is. */
+  isMeeting?: boolean;
   /** How well the lamp burns, from 0 to 1. */
   lamp?: number;
 };
@@ -45,6 +51,9 @@ export type Scene = {
 const VIEW = { width: 1360, height: 765 };
 // The biggest canvas an iPhone allows is about 16.7 million pixels.
 const PAINT_SCALE = Math.sqrt(16_000_000 / (WORLD.width * WORLD.height));
+
+// A little to the right of the bell, because the panel covers that side.
+const MEETING_VIEW = { x: BELL.x + 190, y: BELL.y + 60 };
 
 /** A picture of something that stands on the island, painted once. */
 type Standing = {
@@ -87,7 +96,7 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
   // From here on, draw in world units and let the canvas scale them.
   const you = scene.players.find((player) => player.id === scene.you);
   const scale = Math.max(width / VIEW.width, height / VIEW.height);
-  const view = follow(you, width / scale, height / scale);
+  const view = follow(scene.isMeeting ? MEETING_VIEW : you, width / scale, height / scale);
   brush.setTransform(scale, 0, 0, scale, -view.left * scale, -view.top * scale);
 
   brush.drawImage(
@@ -141,10 +150,14 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
     const isFellow = scene.fellowWreckers?.includes(player.id) ?? false;
     drawName(brush, player, player.id === scene.you, isFellow);
   }
+  for (const player of scene.players) {
+    const text = scene.bubbles?.get(player.id);
+    if (text) drawBubble(brush, player, text);
+  }
   const spots = scene.spots ?? [];
   drawSpots(brush, spots, time);
   if (you) drawArrows(brush, spots, you, view);
-  if (you) drawPlace(brush, placeName(you), view);
+  if (you && !scene.isMeeting) drawPlace(brush, placeName(you), view);
 
   forgetLanterns(scene.lanterns ?? []);
 

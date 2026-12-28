@@ -71,7 +71,8 @@ result("Join again in a second tab", code === CLOSE.matchRunning, "The match has
 // leak is found even if it is not called "role".
 const expected = {
   snapshot: "type tick lastStep players".split(" "),
-  status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt lanterns jobs work lamp".split(" "),
+  said: "type from text".split(" "),
+  status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt lanterns bellReadyAt meeting jobs work lamp".split(" "),
   player: "id bird x y working".split(" "),
 };
 const leaks = new Map<string, string>();
@@ -80,6 +81,7 @@ for (const text of cheat.messages) {
   const message = JSON.parse(text) as ServerMessage;
   const extra = Object.keys(message).filter((key) => !expected[message.type].includes(key));
   if (extra.length > 0) leaks.set("The message", extra.join(", "));
+  if (message.type === "said") continue;
   if (message.type === "status") {
     if (message.fellowWreckers.length > 0) leaks.set("fellowWreckers", "not empty");
     continue;

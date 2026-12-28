@@ -14,6 +14,7 @@ import {
 import { type Tide, tideAt } from "../shared/tide.ts";
 import { ashore, move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
 import { dealJobs, keepWorking, readLamp } from "./jobs.ts";
+import { countVotes, leaveMeeting, type Meeting, restBell, startVoting } from "./meeting.ts";
 import { dealRoles, type Pick } from "./roles.ts";
 import { restWreckers } from "./strike.ts";
 
@@ -41,6 +42,10 @@ export type Player = {
   alive: boolean;
   /** Private: the tick from which a Wrecker can strike. */
   strikeReadyAt: number;
+  /** Everyone may ring the bell once. */
+  hasRung: boolean;
+  /** This player cannot speak again before this tick. */
+  quietUntil: number;
   /** Private: this player's list. */
   jobs: Job[];
   /** What the player is busy with, or null. The ticks are when it began and ends. */
@@ -62,6 +67,10 @@ export type Match = {
   players: Map<string, Player>;
   /** Where birds were dragged under since the last meeting. */
   lanterns: Lantern[];
+  /** Who was missing at the last roll call. */
+  missing: Set<string>;
+  bellReadyAt: number;
+  meeting: Meeting | null;
   /** What everyone knows about the lamp: the count when the tide last turned. */
   lamp: { done: number; total: number };
 };
@@ -74,12 +83,22 @@ export function createMatch(): Match {
     nextId: 1,
     players: new Map(),
     lanterns: [],
+    missing: new Set(),
+    bellReadyAt: 0,
+    meeting: null,
     lamp: { done: 0, total: 0 },
   };
 }
 
 /** Everything a match adds to a player, as it is before the match. */
-const NEWCOMER = { role: null, alive: true, strikeReadyAt: 0, work: null };
+const NEWCOMER = {
+  role: null,
+  alive: true,
+  strikeReadyAt: 0,
+  hasRung: false,
+  quietUntil: 0,
+  work: null,
+};
 
 /** Whoever has been here longest. When the host leaves, the next one takes over. */
 export function hostOf(match: Match): Player | undefined {
@@ -111,6 +130,8 @@ export function endMatch(match: Match, by: Player): boolean {
     Object.assign(player, NEWCOMER, { jobs: [] });
   }
   match.lanterns = [];
+  match.missing.clear();
+  match.meeting = null;
   return true;
 }
 
@@ -134,6 +155,12 @@ export function addPlayer(match: Match): Player | null {
   return player;
 }
 
+/** Someone closed the page. The match goes on without them. */
+export function removePlayer(match: Match, player: Player): void {
+  match.players.delete(player.id);
+  leaveMeeting(match, player.id);
+}
+
 /** Put a step in the queue. The next tick does the walking. */
 export function addStep(player: Player, step: Step): void {
   const newest = player.waiting.at(-1)?.number ?? player.lastStep;
@@ -142,22 +169,37 @@ export function addStep(player: Player, step: Step): void {
   if (player.waiting.length > MAX_SAVED_STEPS) player.waiting.shift();
 }
 
+/** What happens when the time of a phase is up. */
+function nextPhase(match: Match): void {
+  switch (match.phase) {
+    case "meeting":
+      return startVoting(match);
+    case "voting":
+      return countVotes(match);
+    case "dealing":
+    case "verdict":
+      return startRound(match);
+  }
+}
+
 /** Everyone may walk, work and strike. */
 export function startRound(match: Match): void {
   match.phase = "roaming";
   match.phaseEndsAt = null;
+  match.meeting = null;
   restWreckers(match);
+  restBell(match);
 }
 
 /** Advance the match by one tick: 1/20 of a second. */
 export function advance(match: Match): void {
   match.tick += 1;
-  if (match.phase === "dealing" && match.tick >= match.phaseEndsAt!) startRound(match);
+  if (match.phaseEndsAt !== null && match.tick >= match.phaseEndsAt) nextPhase(match);
   const tide = tideAt(match.tick);
   const turned = tide !== tideAt(match.tick - 1);
   for (const player of match.players.values()) {
     if (turned) Object.assign(player, ashore(player, tide));
-    if (match.phase === "dealing") {
+    if (match.phase !== "lobby" && match.phase !== "roaming") {
       standStill(player);
       continue;
     }

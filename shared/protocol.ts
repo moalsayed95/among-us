@@ -1,6 +1,7 @@
 // Every message that crosses the network, in one place.
 // Both sides import this file, so they cannot disagree about the format.
 import type { Job } from "./jobs.ts";
+import { MAX_TEXT } from "./meeting.ts";
 
 /** Which movement keys a player is holding. An intention, never a position. */
 export type Keys = {
@@ -26,11 +27,16 @@ export type ClientMessage =
   | ({ type: "input" } & Step)
   | { type: "work"; on: boolean }
   | { type: "strike" }
+  | { type: "report" }
+  | { type: "ring" }
+  | { type: "ready" }
+  | { type: "vote"; for: string | null }
+  | { type: "say"; text: string }
   | { type: "start" }
   | { type: "end" };
 
 /** Where a match is. The server moves it along, browsers only show it. */
-export type Phase = "lobby" | "dealing" | "roaming";
+export type Phase = "lobby" | "dealing" | "roaming" | "meeting" | "voting" | "verdict";
 
 /** Keepers keep the lamp burning. Wreckers try to put it out. */
 export type Role = "keeper" | "wrecker";
@@ -63,8 +69,24 @@ export type Snapshot = {
   players: PlayerView[];
 };
 
-/** One line of the crew list. */
-export type CrewMember = { id: string; bird: number };
+/** One line of the crew list. `missing` only changes at a roll call. */
+export type CrewMember = { id: string; bird: number; missing: boolean };
+
+export type Verdict = {
+  /** Who is rowed off the island, or null for nobody. */
+  rowed: string | null;
+  votes: { from: string; for: string | null }[];
+};
+
+export type MeetingView = {
+  caller: string;
+  /** Whose lantern was found, or null if somebody rang the bell. */
+  lantern: string | null;
+  ready: string[];
+  /** Who has voted. Not for whom: that stays secret until the verdict. */
+  voted: string[];
+  verdict: Verdict | null;
+};
 
 /**
  * Server to browser, only when something in it changed. It is always the whole
@@ -90,6 +112,9 @@ export type Status = {
   /** The tick from which you can strike. Always null for a Keeper. */
   strikeReadyAt: number | null;
   lanterns: Lantern[];
+  /** The tick from which you can ring the bell, or null if you already did. */
+  bellReadyAt: number | null;
+  meeting: MeetingView | null;
   /** Your own jobs. A Wrecker has a list too, to pretend with. */
   jobs: Job[];
   /** The job you are working on, and the ticks between which that happens. */
@@ -98,7 +123,10 @@ export type Status = {
   lamp: { done: number; total: number };
 };
 
-export type ServerMessage = Snapshot | Status;
+/** Server to browser, once, when a bird says something in a meeting. */
+export type Said = { type: "said"; from: string; text: string; echo?: true };
+
+export type ServerMessage = Snapshot | Status | Said;
 
 export const BIRDS = [
   "Puffin",
@@ -147,8 +175,24 @@ export function parseClientMessage(text: string): ClientMessage | null {
   }
 
   if (!isObject(data)) return null;
-  if (data.type === "start" || data.type === "end" || data.type === "strike") {
-    return { type: data.type };
+  switch (data.type) {
+    case "start":
+    case "end":
+    case "strike":
+    case "report":
+    case "ring":
+    case "ready":
+      return { type: data.type };
+    case "vote":
+      return typeof data.for === "string" || data.for === null
+        ? { type: "vote", for: data.for }
+        : null;
+    case "say": {
+      if (typeof data.text !== "string") return null;
+      // Line breaks and other control characters could mess up the page.
+      const text = data.text.replace(/\p{C}+/gu, " ").trim().slice(0, MAX_TEXT);
+      return text ? { type: "say", text } : null;
+    }
   }
   if (data.type === "work") {
     return typeof data.on === "boolean" ? { type: "work", on: data.on } : null;

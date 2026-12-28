@@ -1,5 +1,6 @@
-import type { PlayerView, Snapshot, Status } from "../shared/protocol.ts";
+import type { MeetingView, PlayerView, Snapshot, Status } from "../shared/protocol.ts";
 import { hostOf, type Match, type Player } from "./match.ts";
+import type { Meeting } from "./meeting.ts";
 
 // The gate: the only way game state leaves the server.
 //
@@ -7,7 +8,7 @@ import { hostOf, type Match, type Player } from "./match.ts";
 // somebody writes a line here that lets it out.
 
 /** The living cannot see Echoes. Echoes see everyone. */
-function maySee(viewer: Player, other: Player): boolean {
+export function maySee(viewer: Player, other: Player): boolean {
   return viewer === other || other.alive || !viewer.alive;
 }
 
@@ -45,7 +46,11 @@ export function statusFor(viewer: Player, match: Match): Status {
     phase: match.phase,
     phaseEndsAt: match.phaseEndsAt,
     host: hostOf(match)?.id ?? viewer.id,
-    crew: [...match.players.values()].map(({ id, bird }) => ({ id, bird })),
+    crew: [...match.players.values()].map(({ id, bird }) => ({
+      id,
+      bird,
+      missing: match.missing.has(id),
+    })),
     role: viewer.role,
     fellowWreckers,
     alive: viewer.alive,
@@ -56,6 +61,8 @@ export function statusFor(viewer: Player, match: Match): Status {
       x: Math.round(x),
       y: Math.round(y),
     })),
+    bellReadyAt: viewer.hasRung ? null : match.bellReadyAt,
+    meeting: meetingFor(match.meeting),
     jobs: viewer.jobs.map(({ id, step }) => ({ id, step })),
     work: viewer.work && {
       id: viewer.work.job.id,
@@ -64,6 +71,12 @@ export function statusFor(viewer: Player, match: Match): Status {
     },
     lamp: match.lamp,
   };
+}
+
+function meetingFor(meeting: Meeting | null): MeetingView | null {
+  if (!meeting) return null;
+  const { caller, lantern, ready, votes, verdict } = meeting;
+  return { caller, lantern, ready: [...ready], voted: [...votes.keys()], verdict };
 }
 
 /** Everything one connection receives, in order. Each connection has its own. */

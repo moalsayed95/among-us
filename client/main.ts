@@ -16,9 +16,11 @@ import { watchKeyboard } from "./keyboard.ts";
 import { delay, onCheat, showKnown, showNumbers, use } from "./lab.ts";
 import { showFate } from "./fate.ts";
 import { onHostButton, showLobby } from "./lobby.ts";
+import { bubblesNow, hearSaid, onMeeting, showMeeting } from "./meeting.ts";
 import { delayed } from "./network.ts";
 import { OwnBird } from "./predict.ts";
 import { showRole } from "./roles.ts";
+import { playSounds } from "./sounds.ts";
 import { showTide } from "./tide.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
@@ -43,6 +45,7 @@ const send = delayed(delay, (message: ClientMessage) => {
 const receive = delayed(delay, (message: ServerMessage) => {
   // A status always arrives before the first snapshot that needs it.
   if (message.type === "status") status = message;
+  else if (message.type === "said") hearSaid(message);
   else showSnapshot(message);
 });
 
@@ -50,6 +53,7 @@ watchKeyboard((held) => (keys = held));
 onCheat(() => ownBird?.cheat(150));
 onHostButton((type) => send({ type }));
 onAction(send);
+onMeeting(send);
 
 let lastFrame = performance.now();
 function frame(now: number): void {
@@ -59,8 +63,8 @@ function frame(now: number): void {
   if (!status || !latest || !ownBird) return;
 
   if (socket.readyState === WebSocket.OPEN) {
-    // The server ignores steps while roles are dealt, so do not predict any.
-    const held = status.phase === "dealing" ? NO_KEYS : keys;
+    // The server ignores steps in every other phase, so do not predict any.
+    const held = status.phase === "lobby" || status.phase === "roaming" ? keys : NO_KEYS;
     for (const step of ownBird.advance(seconds, held, tideAt(latest.tick))) send({ type: "input", ...step });
   }
 
@@ -81,7 +85,9 @@ function frame(now: number): void {
     ghost,
     fellowWreckers,
     lanterns,
-    spots: spotsOf(status),
+    spots: status.meeting ? [] : spotsOf(status),
+    bubbles: bubblesNow(),
+    isMeeting: status.meeting !== null,
     lamp: status.phase === "lobby" ? 1 : lamp.done / lamp.total,
   });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);
@@ -100,6 +106,8 @@ function showSnapshot(snapshot: Snapshot): void {
   showJobs(status);
   showAction(status, snapshot);
   showFate(status);
+  showMeeting(status, snapshot.tick);
+  playSounds(status, snapshot);
   showKnown(status, snapshot);
   const count = status.crew.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);

@@ -43,7 +43,7 @@ function snapshotWhere(socket: WebSocket, matches: (s: Known) => boolean): Promi
     const timer = setTimeout(() => reject(new Error("No matching snapshot in 3 s")), 3000);
     const listen = (data: unknown) => {
       const message = JSON.parse(String(data)) as ServerMessage;
-      if (message.type === "status") return;
+      if (message.type !== "snapshot") return;
       const snapshot = { ...statuses.get(socket)!, ...message };
       if (!matches(snapshot)) return;
       clearTimeout(timer);

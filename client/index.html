@@ -140,6 +140,68 @@
       #fate h2 { margin: 0 0 10px; font-size: clamp(34px, 6vw, 64px); line-height: 1.05; }
       #fate p { margin: 3px 0; font-size: 21px; }
       @keyframes sink { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+      .action.alarm { background: #ff8a5c; }
+      #meeting {
+        position: absolute;
+        inset: 14px 14px 14px auto;
+        width: 372px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 16px;
+        border-radius: 16px;
+        background: rgb(12 43 54 / 0.96);
+        animation: arrive 0.4s;
+      }
+      #meeting[hidden], #meeting [hidden], #verdict[hidden] { display: none; }
+      #meeting h2 { margin: 0; font-size: 22px; line-height: 1.15; }
+      #meeting-clock { color: #ffd166; font-variant-numeric: tabular-nums; }
+      #roll { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      #roll button {
+        display: grid;
+        grid-template-columns: 46px 1fr;
+        align-items: center;
+        column-gap: 8px;
+        padding: 4px 8px 4px 4px;
+        min-height: 54px;
+        background: #1a4b58;
+        color: #f4f1de;
+        text-align: left;
+        line-height: 1.15;
+      }
+      #roll button:enabled:hover { background: #246476; }
+      #roll canvas { grid-row: span 2; width: 46px; height: 46px; border-radius: 8px; background: #2c6472; }
+      #roll b { align-self: end; font-size: 15px; }
+      #roll b.fellow { color: #c9a7ff; }
+      #roll small { align-self: start; min-height: 15px; font-size: 12px; color: #b9d3d6; }
+      #roll .chosen, #nobody.chosen { outline: 3px solid #ffd166; }
+      #roll .missing { background: #0f323d; color: #8aa4aa; }
+      #roll .missing canvas { filter: grayscale(1) brightness(0.6); }
+      .pebble { display: inline-block; width: 13px; height: 10px; margin-right: 3px; border-radius: 60% 50% 55% 45%; box-shadow: 0 0 0 1.5px #101a2c; animation: drop 0.4s backwards; }
+      @keyframes drop { from { opacity: 0; translate: 0 -14px; } }
+      #talk { flex: 1; min-height: 60px; overflow: auto; font-weight: 500; }
+      #talk p { margin: 0 0 6px; overflow-wrap: anywhere; }
+      #talk .echo { opacity: 0.65; font-style: italic; }
+      #meeting form { display: flex; gap: 8px; }
+      #meeting input { flex: 1; min-width: 0; padding: 9px 12px; border: 0; border-radius: 10px; background: #f4f1de; color: #12232a; font: inherit; }
+      #nobody { background: #f4f1de; }
+      #verdict {
+        position: absolute;
+        left: 0;
+        right: 400px;
+        top: 50%;
+        translate: 0 -50%;
+        padding: 20px;
+        text-align: center;
+        background: rgb(8 28 40 / 0.93);
+        animation: arrive 0.5s;
+      }
+      #verdict h2 { margin: 0; font-size: clamp(26px, 3.4vw, 44px); line-height: 1.1; }
+      #verdict p { margin: 6px 0 0; font-size: 19px; }
+      #verdict canvas { display: none; position: static; width: 300px; height: 180px; margin: 0 auto; animation: row 8s linear, rock 1.6s ease-in-out infinite alternate; }
+      #verdict[data-rowed="true"] canvas { display: block; }
+      @keyframes row { from { translate: -26% 0; } to { translate: 60% 0; } }
+      @keyframes rock { from { rotate: -3deg; } to { rotate: 3deg; } }
       #actions { position: absolute; bottom: 20px; left: 50%; translate: -50% 0; display: flex; gap: 12px; }
       .action {
         position: relative;
@@ -198,6 +260,7 @@
       <span id="status" role="status">Connecting…</span>
       <span>Move with WASD or the arrow keys</span>
       <span id="role" hidden></span>
+      <button id="sound" type="button">Sound on</button>
       <button id="invite" type="button">Copy invite link</button>
     </header>
     <section id="lab" aria-label="Network lab" hidden>
@@ -232,6 +295,23 @@
           </div>
           <div id="tide"><span id="tide-name"></span><span id="tide-news"></span></div>
         </div>
+        <section id="verdict" aria-live="polite" hidden>
+          <canvas width="600" height="360"></canvas>
+          <h2></h2>
+          <p></p>
+        </section>
+        <section id="meeting" aria-label="Meeting" hidden>
+          <h2></h2>
+          <span id="meeting-clock" role="timer"></span>
+          <div id="roll"></div>
+          <button id="nobody" type="button" hidden></button>
+          <button id="ready" type="button" hidden></button>
+          <div id="talk" aria-live="polite"></div>
+          <form>
+            <input type="text" maxlength="140" aria-label="Say something" autocomplete="off" />
+            <button type="submit">Say</button>
+          </form>
+        </section>
         <section id="fate" aria-live="assertive" hidden>
           <h2></h2>
           <p>You are an Echo now. The living cannot see or hear you.</p>

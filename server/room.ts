@@ -9,10 +9,13 @@ import {
   createMatch,
   endMatch,
   type Player,
+  removePlayer,
   startMatch,
 } from "./match.ts";
 import { startWork, stopWork } from "./jobs.ts";
+import { readyToVote, report, ring, vote } from "./meeting.ts";
 import { strike } from "./strike.ts";
+import { mayHear, say } from "./talk.ts";
 import { Post } from "./view.ts";
 
 // If a browser falls this far behind, skip its messages instead of queueing
@@ -53,7 +56,7 @@ export class Room {
     });
 
     socket.on("close", () => {
-      this.#match.players.delete(player.id);
+      removePlayer(this.#match, player);
       this.#lines.delete(player);
       if (this.#lines.size === 0) {
         clearTimeout(this.#timer);
@@ -76,6 +79,27 @@ export class Room {
       case "strike":
         strike(match, player);
         break;
+      case "report":
+        report(match, player);
+        break;
+      case "ring":
+        ring(match, player);
+        break;
+      case "ready":
+        readyToVote(match, player);
+        break;
+      case "vote":
+        vote(match, player, message.for);
+        break;
+      case "say": {
+        const said = say(match, player, message.text);
+        if (!said) break;
+        const text = JSON.stringify(said);
+        for (const [listener, { socket }] of this.#lines) {
+          if (mayHear(listener, player)) socket.send(text);
+        }
+        break;
+      }
       case "start":
         startMatch(match, player);
         break;
