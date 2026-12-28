@@ -3,7 +3,7 @@ import { type ClientMessage, isRoomCode, type Keys, type Snapshot } from "../sha
 import { draw } from "./draw.ts";
 import { OtherBirds } from "./interpolate.ts";
 import { watchKeyboard } from "./keyboard.ts";
-import { delay, onCheat, showNumbers, use } from "./lab.ts";
+import { delay, onCheat, showKnown, showNumbers, use } from "./lab.ts";
 import { onHostButton, showLobby } from "./lobby.ts";
 import { delayed } from "./network.ts";
 import { OwnBird } from "./predict.ts";
@@ -66,6 +66,7 @@ function showSnapshot(snapshot: Snapshot): void {
   otherBirds.add(snapshot, performance.now());
   showLobby(snapshot);
   showRole(snapshot);
+  showKnown(snapshot);
   const count = latest.players.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
 
