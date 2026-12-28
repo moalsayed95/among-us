@@ -49,7 +49,22 @@
       #lab button { padding: 5px 12px; }
       #numbers { font-variant-numeric: tabular-nums; }
       #lab output { min-width: 58px; font-variant-numeric: tabular-nums; }
-      canvas { display: block; width: 100%; flex: 1; min-height: 0; }
+      main { position: relative; flex: 1; min-height: 0; }
+      canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+      button:disabled { background: #5b7078; color: #c7d2d4; cursor: default; }
+      button[hidden] { display: none; }
+      #lobby {
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        translate: -50% 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        white-space: nowrap;
+      }
+      #lobby-text { padding: 9px 16px; border-radius: 10px; background: #0c2b36; }
+      #lobby-text[hidden] { display: none; }
     </style>
   </head>
   <body>
@@ -68,7 +83,13 @@
       <button id="cheat" type="button">Cheat: jump ahead</button>
       <span id="numbers"></span>
     </section>
-    <canvas id="game"></canvas>
+    <main>
+      <canvas id="game"></canvas>
+      <div id="lobby">
+        <span id="lobby-text" role="status"></span>
+        <button id="start" type="button" hidden>Start the match</button>
+      </div>
+    </main>
     <script type="module" src="/client.js"></script>
   </body>
 </html>

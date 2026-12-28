@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { WebSocket } from "ws";
 import { createGameServer } from "../server/server.ts";
-import { CLOSE, MAX_PLAYERS, type Snapshot } from "../shared/protocol.ts";
+import { CLOSE, MAX_PLAYERS, MIN_PLAYERS, type Snapshot } from "../shared/protocol.ts";
 
 const server = createGameServer();
 const open = new Set<WebSocket>();
@@ -98,6 +98,23 @@ test("a full room turns the next player away", async () => {
   await snapshotWhere(birds[0]!, (s) => s.players.length === MAX_PLAYERS);
   const [code] = await once(join("FULL"), "close");
   assert.equal(code, CLOSE.roomFull);
+});
+
+test("the host starts the match, and latecomers are turned away", async () => {
+  const birds = Array.from({ length: MIN_PLAYERS }, () => join("START"));
+  const all = await snapshotWhere(birds[0]!, (s) => s.players.length === MIN_PLAYERS);
+  const snapshots = await Promise.all(birds.map((bird) => snapshotWhere(bird, () => true)));
+  const host = birds[snapshots.findIndex((s) => s.you === all.host)]!;
+  const guest = birds.find((bird) => bird !== host)!;
+
+  guest.send(JSON.stringify({ type: "start" }));
+  const later = await snapshotWhere(guest, (s) => s.tick > all.tick + 5);
+  assert.equal(later.phase, "lobby");
+
+  host.send(JSON.stringify({ type: "start" }));
+  await snapshotWhere(guest, (s) => s.phase === "dealing");
+  const [code] = await once(join("START"), "close");
+  assert.equal(code, CLOSE.matchRunning);
 });
 
 test("a bad room code is refused", async () => {

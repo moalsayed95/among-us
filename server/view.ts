@@ -1,5 +1,5 @@
 import type { PlayerView, Snapshot } from "../shared/protocol.ts";
-import type { Match, Player } from "./match.ts";
+import { hostOf, type Match, type Player } from "./match.ts";
 
 /**
  * The gate: the only way game state leaves the server.
@@ -23,6 +23,9 @@ export function viewFor(viewer: Player, match: Match): Snapshot {
     tick: match.tick,
     you: viewer.id,
     lastStep: viewer.lastStep,
+    phase: match.phase,
+    phaseEndsAt: match.phaseEndsAt,
+    host: hostOf(match)?.id ?? viewer.id,
     players,
   };
 }

@@ -4,6 +4,7 @@ import { draw } from "./draw.ts";
 import { OtherBirds } from "./interpolate.ts";
 import { watchKeyboard } from "./keyboard.ts";
 import { delay, onCheat, showNumbers, use } from "./lab.ts";
+import { onHostButton, showLobby } from "./lobby.ts";
 import { delayed } from "./network.ts";
 import { OwnBird } from "./predict.ts";
 
@@ -16,7 +17,8 @@ const scheme = location.protocol === "https:" ? "wss" : "ws";
 const socket = new WebSocket(`${scheme}://${location.host}/ws?room=${room}`);
 
 let latest: Snapshot | null = null;
-let keys: Keys = { up: false, down: false, left: false, right: false };
+const NO_KEYS: Keys = { up: false, down: false, left: false, right: false };
+let keys = NO_KEYS;
 let ownBird: OwnBird | null = null;
 const otherBirds = new OtherBirds();
 
@@ -28,6 +30,7 @@ const receive = delayed(delay, showSnapshot);
 
 watchKeyboard((held) => (keys = held));
 onCheat(() => ownBird?.cheat(150));
+onHostButton((type) => send({ type }));
 
 let lastFrame = performance.now();
 function frame(now: number): void {
@@ -37,7 +40,9 @@ function frame(now: number): void {
   if (!latest || !ownBird) return;
 
   if (socket.readyState === WebSocket.OPEN) {
-    for (const step of ownBird.advance(seconds, keys)) send({ type: "input", ...step });
+    // The server ignores steps while roles are dealt, so do not predict any.
+    const held = latest.phase === "dealing" ? NO_KEYS : keys;
+    for (const step of ownBird.advance(seconds, held)) send({ type: "input", ...step });
   }
 
   // Two clocks in one picture: you are drawn now, everyone else a moment ago.
@@ -58,6 +63,7 @@ socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as 
 function showSnapshot(snapshot: Snapshot): void {
   latest = snapshot;
   otherBirds.add(snapshot, performance.now());
+  showLobby(snapshot);
   const count = latest.players.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
 

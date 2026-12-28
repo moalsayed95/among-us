@@ -2,7 +2,15 @@
 import type { WebSocket } from "ws";
 import { CLOSE, parseClientMessage } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
-import { addPlayer, addStep, advance, createMatch, type Player } from "./match.ts";
+import {
+  addPlayer,
+  addStep,
+  advance,
+  createMatch,
+  endMatch,
+  type Player,
+  startMatch,
+} from "./match.ts";
 import { viewFor } from "./view.ts";
 
 // If a browser falls this far behind, skip its snapshots instead of queueing
@@ -24,6 +32,10 @@ export class Room {
   }
 
   join(socket: WebSocket): void {
+    if (this.#match.phase !== "lobby") {
+      socket.close(CLOSE.matchRunning, "This match has already started");
+      return;
+    }
     const player = addPlayer(this.#match);
     if (!player) {
       socket.close(CLOSE.roomFull, "This room is full");
@@ -33,7 +45,10 @@ export class Room {
 
     socket.on("message", (data) => {
       const message = parseClientMessage(data.toString());
-      if (message) addStep(player, { number: message.number, keys: message.keys });
+      if (!message) return;
+      if (message.type === "input") addStep(player, { number: message.number, keys: message.keys });
+      if (message.type === "start") startMatch(this.#match, player);
+      if (message.type === "end") endMatch(this.#match, player);
     });
 
     socket.on("close", () => {

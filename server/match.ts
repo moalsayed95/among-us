@@ -1,7 +1,10 @@
 // The true state of one match, and the only code that changes it.
 // Nothing here knows about sockets, so tests can play a match without a network.
-import { BIRDS, MAX_PLAYERS, type Step } from "../shared/protocol.ts";
-import { move, STEP_SECONDS, startingPlace } from "../shared/world.ts";
+import { BIRDS, MAX_PLAYERS, MIN_PLAYERS, type Phase, type Step } from "../shared/protocol.ts";
+import { move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
+
+/** How long everyone stands still to read their role. */
+export const DEALING_TICKS = 5 * TICKS_PER_SECOND;
 
 // A slow moment on the network makes steps arrive late and all at once. A player
 // may catch up on this many (half a second). Older ones are dropped.
@@ -28,12 +31,41 @@ export type Player = {
 
 export type Match = {
   tick: number;
+  phase: Phase;
+  /** The tick at which this phase ends by itself, or null if it does not. */
+  phaseEndsAt: number | null;
   nextId: number;
   players: Map<string, Player>;
 };
 
 export function createMatch(): Match {
-  return { tick: 0, nextId: 1, players: new Map() };
+  return { tick: 0, phase: "lobby", phaseEndsAt: null, nextId: 1, players: new Map() };
+}
+
+/** Whoever has been here longest. When the host leaves, the next one takes over. */
+export function hostOf(match: Match): Player | undefined {
+  return match.players.values().next().value;
+}
+
+/** Only the host, only from the lobby, and only with enough birds. */
+export function startMatch(match: Match, by: Player): boolean {
+  if (by !== hostOf(match) || match.phase !== "lobby") return false;
+  if (match.players.size < MIN_PLAYERS) return false;
+
+  match.phase = "dealing";
+  match.phaseEndsAt = match.tick + DEALING_TICKS;
+  for (const player of match.players.values()) {
+    Object.assign(player, startingPlace(player.bird, MAX_PLAYERS));
+  }
+  return true;
+}
+
+/** Back to the lobby. Chapter 5 adds winning and losing, which come before this. */
+export function endMatch(match: Match, by: Player): boolean {
+  if (by !== hostOf(match) || match.phase === "lobby") return false;
+  match.phase = "lobby";
+  match.phaseEndsAt = null;
+  return true;
 }
 
 /** Returns the new player, or null when every bird is taken. */
@@ -65,11 +97,26 @@ export function addStep(player: Player, step: Step): void {
 /** Advance the match by one tick: 1/20 of a second. */
 export function advance(match: Match): void {
   match.tick += 1;
+  if (match.phase === "dealing" && match.tick >= match.phaseEndsAt!) {
+    match.phase = "roaming";
+    match.phaseEndsAt = null;
+  }
   for (const player of match.players.values()) {
+    if (match.phase === "dealing") {
+      standStill(player);
+      continue;
+    }
     player.allowance = Math.min(player.allowance + CLOCK_SLACK, MAX_SAVED_STEPS);
     walk(player);
     if (player.waiting.length > COMFORTABLE_QUEUE) walk(player);
   }
+}
+
+/** Count the waiting steps as done, without doing them. */
+function standStill(player: Player): void {
+  player.lastStep = player.waiting.at(-1)?.number ?? player.lastStep;
+  player.waiting = [];
+  player.allowance = 0;
 }
 
 /** Do one waiting step, if there is one and the player has the time for it. */
