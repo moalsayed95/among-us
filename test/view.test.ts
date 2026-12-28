@@ -21,12 +21,11 @@ test("nobody receives the steps another player is about to take", () => {
   assert.ok(!sent.includes("41"));
 });
 
-// Roles arrive in chapter 4. This proves today that adding one cannot leak it.
 test("a secret added to the server state later does not leak", () => {
   const match = createMatch();
   const a = addPlayer(match)!;
   const b = addPlayer(match)!;
-  Object.assign(b, { role: "SECRET" });
-  Object.assign(match, { wreckers: ["SECRET"] });
+  Object.assign(b, { plan: "SECRET" });
+  Object.assign(match, { plans: ["SECRET"] });
   assert.ok(!JSON.stringify(viewFor(a, match)).includes("SECRET"));
 });

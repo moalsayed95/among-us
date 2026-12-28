@@ -27,7 +27,10 @@ export type Phase = "lobby" | "dealing" | "roaming";
 /** Keepers keep the lamp burning. Wreckers try to put it out. */
 export type Role = "keeper" | "wrecker";
 
-/** What one player is allowed to know about a player on the island. */
+/**
+ * What one player is allowed to know about a player on the island. There is no
+ * role here on purpose: a role in this list would be a role sent to everyone.
+ */
 export type PlayerView = {
   id: string;
   /** Which bird this is: an index into BIRDS. */
@@ -49,6 +52,10 @@ export type Snapshot = {
   phaseEndsAt: number | null;
   /** The id of the player who may start and end the match. */
   host: string;
+  /** Your own role, or null in the lobby. */
+  role: Role | null;
+  /** The ids of the other Wreckers if you are one. Always empty for a Keeper. */
+  fellowWreckers: string[];
   players: PlayerView[];
 };
 

@@ -4,8 +4,8 @@ import { hostOf, type Match, type Player } from "./match.ts";
 /**
  * The gate: the only way game state leaves the server.
  *
- * Each field is copied by name. A secret added to Player later, such as a role,
- * stays on the server until somebody writes a line here that lets it out.
+ * Each field is copied by name, so a secret in Player stays on the server until
+ * somebody writes a line here that lets it out.
  */
 export function viewFor(viewer: Player, match: Match): Snapshot {
   const players: PlayerView[] = [];
@@ -18,6 +18,15 @@ export function viewFor(viewer: Player, match: Match): Snapshot {
       y: Math.round(player.y * 10) / 10,
     });
   }
+
+  // Wreckers know each other. Nobody else's role is ever sent to anyone.
+  const fellowWreckers: string[] = [];
+  if (viewer.role === "wrecker") {
+    for (const player of match.players.values()) {
+      if (player !== viewer && player.role === "wrecker") fellowWreckers.push(player.id);
+    }
+  }
+
   return {
     type: "snapshot",
     tick: match.tick,
@@ -26,6 +35,8 @@ export function viewFor(viewer: Player, match: Match): Snapshot {
     phase: match.phase,
     phaseEndsAt: match.phaseEndsAt,
     host: hostOf(match)?.id ?? viewer.id,
+    role: viewer.role,
+    fellowWreckers,
     players,
   };
 }
