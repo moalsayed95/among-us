@@ -8,6 +8,7 @@ An original multiplayer social deduction game set on a stormy lighthouse island,
 2. [Two players moving online](docs/02-two-players-online/README.md)
 3. [Smooth movement](docs/03-smooth-movement/README.md)
 4. [Secret roles](docs/04-secret-roles/README.md)
+5. [The core loop](docs/05-core-loop/README.md)
 
 Between chapters: [The new look](docs/new-look/README.md)
 
@@ -18,4 +19,4 @@ npm install
 npm run dev
 ```
 
-Then open <http://localhost:3000>.
+Then open <http://localhost:3000>. To play alone, fill a room with practice birds: `npm run birds -- GAME1 7`, and open <http://localhost:3000/?room=GAME1>.

@@ -129,7 +129,7 @@ The first version has no accounts, public matchmaking, voice chat, mobile app or
 
 **Open questions**
 
-- Should Echoes see roles? This design says no, so an eliminated player has less to leak.
+- Should Echoes see roles? Decided in chapter 5: no, so an eliminated player has less to leak.
 - Where will it be hosted? This needs an answer by the end of chapter 2.
 
 ## Editing the diagrams

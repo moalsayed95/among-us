@@ -70,6 +70,8 @@ test("a strike that arrives after the meeting began does nothing", () => {
   for (const player of players) Object.assign(player, AT_BELL);
   // Both messages arrive in the same tick. The bell was first.
   assert.equal(ring(match, players[2]!), true);
+  // The bell has moved everyone apart. Put them back, so only the phase can refuse.
+  for (const player of players) Object.assign(player, AT_BELL);
   assert.equal(strike(match, players[1]!), false);
   assert.ok(players.every((player) => player.alive));
   assert.equal(startWork(match, players[0]!), false);
