@@ -98,7 +98,20 @@ const late = open();
 const [code] = await once(late, "close");
 result("Join again in a second tab", code === CLOSE.matchRunning, "The match has started, so the door is closed.");
 
-// 4. Switch off the dark. It is only paint, so a cheat can. Then look for birds
+// 4. Come back as somebody else. Ids are public, so try them all, and a few guesses.
+const guesses = [...cheat.latest.crew.map(({ id }) => id), "", "wrecker", "A".repeat(22)];
+let taken = 0;
+for (const guess of guesses) {
+  const [code] = await once(open(guess), "close");
+  if (code !== CLOSE.matchRunning) taken += 1;
+}
+result(
+  "Come back with the id of another bird, or with a guess",
+  taken === 0,
+  `${guesses.length} tries. A seat only opens with its own secret, and that was sent to one browser.`,
+);
+
+// 5. Switch off the dark. It is only paint, so a cheat can. Then look for birds
 // that our page would not have shown.
 let sent = 0;
 let beyond = 0;
@@ -118,12 +131,13 @@ result(
   `Of ${sent} places it was sent, ${beyond} were outside its light. Right now it knows where ${visible} of the other ${PLAYERS - 1} birds are.`,
 );
 
-// 5. Search everything that arrived. We list every field we do not expect, so a
+// 6. Search everything that arrived. We list every field we do not expect, so a
 // leak is found even if it is not called "role".
 const expected = {
   seat: "type secret".split(" "),
   snapshot: "type tick lastStep players".split(" "),
   said: "type from text".split(" "),
+  talk: "type lines".split(" "),
   status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt sabotageReadyAt emergency lanterns bellReadyAt meeting outcome jobs work lamp".split(" "),
   player: "id bird x y working".split(" "),
 };
@@ -133,7 +147,7 @@ for (const text of cheat.messages) {
   const message = JSON.parse(text) as ServerMessage;
   const extra = Object.keys(message).filter((key) => !expected[message.type].includes(key));
   if (extra.length > 0) leaks.set("The message", extra.join(", "));
-  if (message.type === "said" || message.type === "seat") continue;
+  if (message.type === "said" || message.type === "talk" || message.type === "seat") continue;
   if (message.type === "status") {
     if (message.outcome) leaks.set("outcome", "roles before the end");
     if (message.sabotageReadyAt !== null) leaks.set("sabotageReadyAt", "only Wreckers wait for that");

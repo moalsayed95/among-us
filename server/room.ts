@@ -6,7 +6,7 @@ import { STEP_SECONDS } from "../shared/world.ts";
 import { act } from "./act.ts";
 import { comeBack, goAway } from "./away.ts";
 import { addPlayer, advance, createMatch, type Player } from "./match.ts";
-import { mayHear } from "./talk.ts";
+import { mayHear, talkFor } from "./talk.ts";
 import { Post } from "./view.ts";
 
 // If a browser falls this far behind, skip its messages instead of queueing
@@ -65,12 +65,18 @@ export class Room {
     this.#lines.delete(player);
     old?.socket.close(CLOSE.movedAway, "Your bird is in another window now");
     comeBack(player);
-    this.#connect(socket, secret, player);
+    const post = this.#connect(socket, secret, player);
+    // Speech is sent once, so a browser that comes back has to be told again. The
+    // names in it only make sense after the status.
+    for (const message of post.next(player, this.#match)) socket.send(message);
+    const talk = talkFor(player, this.#match);
+    if (talk) socket.send(JSON.stringify(talk));
   }
 
-  #connect(socket: WebSocket, secret: string, player: Player): void {
+  #connect(socket: WebSocket, secret: string, player: Player): Post {
     // A new Post has sent nothing yet, so its first status is a complete one.
-    this.#lines.set(player, { socket, post: new Post() });
+    const post = new Post();
+    this.#lines.set(player, { socket, post });
     socket.send(JSON.stringify({ type: "seat", secret } satisfies Seat));
     // The same bird may have a newer socket by now, or be gone from the match.
     const isCurrent = () => this.#lines.get(player)?.socket === socket && this.#match.players.has(player.id);
@@ -87,6 +93,7 @@ export class Room {
       this.#lines.delete(player);
       goAway(this.#match, player);
     });
+    return post;
   }
 
   /** Speech goes out at once, to everyone who may hear it. */

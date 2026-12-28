@@ -194,6 +194,17 @@ test("a wrong secret is worth nothing", async () => {
   }
 });
 
+test("nobody receives the secret of another seat", async () => {
+  const birds = Array.from({ length: 4 }, () => join("SECRET"));
+  const received = birds.map(() => "");
+  birds.forEach((bird, i) => bird.on("message", (data) => (received[i] += String(data))));
+  await Promise.all(birds.map((bird) => snapshotWhere(bird, (s) => s.crew.length === 4 && s.tick > 5)));
+  for (const [i, text] of received.entries()) {
+    const found = birds.filter((bird) => text.includes(secrets.get(bird)!));
+    assert.deepEqual(found, [birds[i]]);
+  }
+});
+
 test("a bad room code is refused", async () => {
   const [code] = await once(join("no"), "close");
   assert.equal(code, CLOSE.badRoom);

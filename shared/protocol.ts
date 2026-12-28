@@ -83,8 +83,11 @@ export type Snapshot = {
   players: PlayerView[];
 };
 
-/** One line of the crew list. `missing` only changes at a roll call. */
-export type CrewMember = { id: string; bird: number; missing: boolean };
+/**
+ * One line of the crew list. `missing` only changes at a roll call. `away` is there
+ * while the connection is lost, but never while birds roam the island.
+ */
+export type CrewMember = { id: string; bird: number; missing: boolean; away?: true };
 
 export type Verdict = {
   /** Who is rowed off the island, or null for nobody. */
@@ -156,7 +159,13 @@ export type Said = { type: "said"; from: string; text: string; echo?: true };
  */
 export type Seat = { type: "seat"; secret: string };
 
-export type ServerMessage = Seat | Snapshot | Status | Said;
+/**
+ * Server to browser, when a player comes back during a meeting: what this player
+ * has heard so far. It replaces what the browser shows, so nothing appears twice.
+ */
+export type Talk = { type: "talk"; lines: Said[] };
+
+export type ServerMessage = Seat | Snapshot | Status | Said | Talk;
 
 export const BIRDS = [
   "Puffin",

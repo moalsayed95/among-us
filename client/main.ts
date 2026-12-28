@@ -20,7 +20,7 @@ import { onSabotage, showEmergency, trouble } from "./emergency.ts";
 import { delay, onCheat, onCut, showKnown, showNumbers, use } from "./lab.ts";
 import { showFate } from "./fate.ts";
 import { drawLobby, isOnJetty, onHostButton, showCode, showIsland, showLobby } from "./lobby.ts";
-import { bubblesNow, hearSaid, onMeeting, showMeeting } from "./meeting.ts";
+import { bubblesNow, hearAgain, hearSaid, onMeeting, showMeeting } from "./meeting.ts";
 import { delayed } from "./network.ts";
 import { hideNotice, showLost, showRefused } from "./notice.ts";
 import { drawOver, showOver } from "./over.ts";
@@ -51,6 +51,7 @@ const receive = delayed(delay, (message: ServerMessage) => {
   if (message.type === "seat") sitDown(message.secret);
   else if (message.type === "status") status = message;
   else if (message.type === "said") hearSaid(message);
+  else if (message.type === "talk") hearAgain(message);
   else showSnapshot(message);
 });
 

@@ -3,9 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { comeBack, goAway } from "../server/away.ts";
 import { startWork } from "../server/jobs.ts";
-import { addPlayer, addStep, advance, createMatch } from "../server/match.ts";
+import { addPlayer, addStep, advance, createMatch, type Match, type Player } from "../server/match.ts";
 import { strike } from "../server/strike.ts";
-import { snapshotFor } from "../server/view.ts";
+import { act } from "../server/act.ts";
+import { becomeEcho } from "../server/strike.ts";
+import { talkFor } from "../server/talk.ts";
+import { snapshotFor, statusFor } from "../server/view.ts";
+import { BELL } from "../shared/map.ts";
+import { BELL_REST, TALK_TICKS } from "../shared/meeting.ts";
 import { nextStep } from "../shared/jobs.ts";
 import { LOBBY_SEAT_TICKS, SEAT_TICKS } from "../shared/seat.ts";
 import { play, rest, wait } from "./running.ts";
@@ -77,3 +82,39 @@ test("steps count on after a reload, and waiting ones are not walked", () => {
   advance(match);
   assert.ok(bird.x < x);
 });
+
+test("the others see who is away, but not while birds roam the island", () => {
+  const { match, players } = play({ wreckers: [0] });
+  const awayFor = (viewer: number) => statusFor(players[viewer]!, match).crew.filter((member) => member.away).length;
+  goAway(match, players[1]!);
+  assert.equal(awayFor(0), 0, "a Wrecker would know who cannot run");
+  callMeeting(match, players[2]!);
+  assert.equal(awayFor(0), 1);
+  comeBack(players[1]!);
+  assert.equal(awayFor(0), 0);
+});
+
+test("whoever comes back to a meeting gets the talk they heard, and nothing else", () => {
+  const { match, players } = play({ wreckers: [0], count: 6 });
+  const [, keeper, echo, other] = players;
+  becomeEcho(echo!);
+  callMeeting(match, other!);
+  act(match, other!, { type: "say", text: "Where were you?" });
+  act(match, echo!, { type: "say", text: "It was the Puffin!" });
+
+  // The Keeper is voted off, and only now loses the connection.
+  wait(match, TALK_TICKS);
+  becomeEcho(keeper!);
+  goAway(match, keeper!);
+  comeBack(keeper!);
+  const heard = (id: number) => talkFor(players[id]!, match)!.lines.map((line) => line.text);
+  assert.deepEqual(heard(1), ["Where were you?"]);
+  assert.deepEqual(heard(2), ["Where were you?", "It was the Puffin!"]);
+});
+
+function callMeeting(match: Match, by: Player): void {
+  wait(match, BELL_REST);
+  Object.assign(by, { x: BELL.x, y: BELL.y + 60 });
+  act(match, by, { type: "ring" });
+  assert.equal(match.phase, "meeting");
+}
