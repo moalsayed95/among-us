@@ -15,10 +15,10 @@ test("nobody receives the steps another player is about to take", () => {
   const match = createMatch();
   const a = addPlayer(match)!;
   const b = addPlayer(match)!;
-  addStep(b, { number: 41, keys: { up: false, down: false, left: true, right: false } });
+  addStep(b, { number: 987654, keys: { up: false, down: false, left: true, right: false } });
   const sent = JSON.stringify(viewFor(a, match));
   assert.ok(!sent.includes("left"));
-  assert.ok(!sent.includes("41"));
+  assert.ok(!sent.includes("987654"));
 });
 
 // Roles arrive in chapter 4. This proves today that adding one cannot leak it.

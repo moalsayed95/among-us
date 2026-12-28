@@ -1,16 +1,24 @@
 // Turns a scene into a picture. It only reads: drawing never changes the game.
-import { BIRDS, type PlayerView } from "../shared/protocol.ts";
 import {
   type Box,
-  COTTAGE,
-  ISLAND,
+  BOX_PROPS,
+  doorPosts,
+  halfDoor,
   LIGHTHOUSE,
-  OIL_STORE,
-  ROCKS,
-  type Round,
-  WALLS,
+  placeName,
+  type Point,
+  ROOMS,
+  ROUND_PROPS,
   WORLD,
-} from "../shared/world.ts";
+  wallsOf,
+} from "../shared/map.ts";
+import { BIRDS, type PlayerView } from "../shared/protocol.ts";
+import { drawBird } from "./art/bird.ts";
+import type { Brush } from "./art/brush.ts";
+import { paintGround } from "./art/ground.ts";
+import { BOX_PAINTERS, drawPost, ROUND_PAINTERS } from "./art/props.ts";
+import { drawPorthole, drawRingSlice, drawWall, RING_TALL } from "./art/walls.ts";
+import { drawNight, drawRain, drawWater, type View } from "./art/weather.ts";
 
 /** What is on the island in one frame. */
 export type Scene = {
@@ -21,35 +29,39 @@ export type Scene = {
   ghost?: PlayerView;
 };
 
-type Look = {
-  body: string;
-  belly: string;
-  beak: string;
-  beakLength: number;
-  neck: number;
+/** The most of the world anyone sees at once. A bigger screen shows no more. */
+const VIEW = { width: 1360, height: 765 };
+// The biggest canvas an iPhone allows is about 16.7 million pixels.
+const PAINT_SCALE = Math.sqrt(16_000_000 / (WORLD.width * WORLD.height));
+
+/** A picture of something that stands on the island, painted once. */
+type Standing = {
+  /** Things with a smaller y are further away, so they are drawn first. */
+  y: number;
+  left: number;
+  top: number;
   width: number;
+  height: number;
+  picture: HTMLCanvasElement;
 };
 
-// One look per bird, in the same order as BIRDS. Shape differs as well as
-// colour, so players can tell each other apart without relying on colour.
-const LOOKS: Look[] = [
-  { body: "#2b3440", belly: "#ffffff", beak: "#ff7b2e", beakLength: 15, neck: 0, width: 21 },
-  { body: "#86a5c8", belly: "#dfe9f3", beak: "#ffc93c", beakLength: 30, neck: 26, width: 16 },
-  { body: "#f7f7f2", belly: "#ffffff", beak: "#ffb703", beakLength: 14, neck: 3, width: 20 },
-  { body: "#f3b6a5", belly: "#ffe3da", beak: "#ff8c42", beakLength: 38, neck: 10, width: 24 },
-  { body: "#1d6f6a", belly: "#2f938c", beak: "#e9d8a6", beakLength: 22, neck: 18, width: 17 },
-  { body: "#dfe7ee", belly: "#ffffff", beak: "#e63946", beakLength: 20, neck: 0, width: 15 },
-  { body: "#4a2545", belly: "#ffffff", beak: "#ff4d3d", beakLength: 32, neck: 2, width: 20 },
-  { body: "#ffe08a", belly: "#fffdf2", beak: "#7fa8c9", beakLength: 24, neck: 14, width: 19 },
-  { body: "#7b5236", belly: "#c99b72", beak: "#a7b86c", beakLength: 13, neck: 0, width: 26 },
-  { body: "#5b5f97", belly: "#b8b8ff", beak: "#22223b", beakLength: 10, neck: 0, width: 17 },
-];
+let ground: HTMLCanvasElement | null = null;
+let standing: Standing[] = [];
 
-// Which way each bird faces, worked out from how it moved between frames.
-const lastSeen = new Map<string, { x: number; facing: 1 | -1 }>();
+// How each bird turned and walked, worked out from how it moved between frames.
+type Motion = Point & { yaw: number; stride: number; walking: number };
+const motions = new Map<string, Motion>();
+let lastTime = 0;
 
 export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
-  const context = canvas.getContext("2d")!;
+  const brush = canvas.getContext("2d")!;
+  const time = performance.now() / 1000;
+  const seconds = Math.min(0.1, time - lastTime);
+  lastTime = time;
+  if (!ground) {
+    ground = paintGround(PAINT_SCALE);
+    standing = paintStanding();
+  }
 
   // Match the canvas to the real pixels of the screen, or it looks blurry.
   const width = Math.round(canvas.clientWidth * devicePixelRatio);
@@ -58,218 +70,225 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
     canvas.width = width;
     canvas.height = height;
   }
+  if (width === 0 || height === 0) return;
 
-  // From here on, draw in world units and let the canvas scale them to fit.
-  const scale = Math.min(width / WORLD.width, height / WORLD.height);
-  context.setTransform(1, 0, 0, 1, 0, 0);
-  context.fillStyle = "#0c2b36";
-  context.fillRect(0, 0, width, height);
-  context.setTransform(
-    scale,
-    0,
-    0,
-    scale,
-    (width - WORLD.width * scale) / 2,
-    (height - WORLD.height * scale) / 2,
+  // From here on, draw in world units and let the canvas scale them.
+  const you = scene.players.find((player) => player.id === scene.you);
+  const scale = Math.max(width / VIEW.width, height / VIEW.height);
+  const view = follow(you, width / scale, height / scale);
+  brush.setTransform(scale, 0, 0, scale, -view.left * scale, -view.top * scale);
+
+  brush.drawImage(
+    ground,
+    view.left * PAINT_SCALE,
+    view.top * PAINT_SCALE,
+    view.width * PAINT_SCALE,
+    view.height * PAINT_SCALE,
+    view.left,
+    view.top,
+    view.width,
+    view.height,
   );
+  drawWater(brush, time);
+  if (scene.ghost) drawGhost(brush, scene.ghost);
 
-  drawIsland(context);
-  if (scene.ghost) {
-    const { x, y } = scene.ghost;
-    context.strokeStyle = "#ffffff";
-    context.lineWidth = 4;
-    context.setLineDash([9, 7]);
-    context.beginPath();
-    context.ellipse(x, y, 30, 15, 0, 0, Math.PI * 2);
-    context.stroke();
-    context.setLineDash([]);
+  const things: { y: number; draw: () => void }[] = [];
+  for (const thing of standing) {
+    if (!isOnScreen(thing, view)) continue;
+    const { left, top, width, height, picture } = thing;
+    things.push({ y: thing.y, draw: () => brush.drawImage(picture, left, top, width, height) });
   }
-
-  // Things lower on the screen are closer to us, so draw them last.
-  const things = scene.players.map((player) => ({
-    y: player.y,
-    draw: () => drawBird(context, player, player.id === scene.you),
-  }));
-  things.push({ y: LIGHTHOUSE.y, draw: () => drawLighthouse(context) });
-  things.push({ y: COTTAGE.y, draw: () => drawHouse(context, COTTAGE, "#f4f1de", "#33658a") });
-  things.push({ y: OIL_STORE.y, draw: () => drawHouse(context, OIL_STORE, "#e0c9a6", "#8c3b3b") });
-  for (const wall of WALLS) things.push({ y: wall.y, draw: () => drawWall(context, wall) });
-  for (const rock of ROCKS) things.push({ y: rock.y, draw: () => drawRock(context, rock) });
+  for (const player of scene.players) {
+    const { yaw, stride, walking } = motionOf(player, seconds);
+    things.push({
+      y: player.y,
+      draw: () => {
+        brush.save();
+        brush.translate(player.x, player.y);
+        drawBird(brush, player.bird, { yaw, stride, walking, time });
+        brush.restore();
+      },
+    });
+  }
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
 
+  drawNight(brush, view, scene.players, time);
+  drawRain(brush, view, time);
+  // Names come last, so night and walls never make them hard to read.
+  for (const player of scene.players) drawName(brush, player, player.id === scene.you);
+  if (you) drawPlace(brush, placeName(you), view);
+
   const present = new Set(scene.players.map((player) => player.id));
-  for (const id of lastSeen.keys()) if (!present.has(id)) lastSeen.delete(id);
+  for (const id of motions.keys()) if (!present.has(id)) motions.delete(id);
 }
 
-function drawIsland(context: CanvasRenderingContext2D): void {
-  const { x, y, radiusX, radiusY } = ISLAND;
-  // The land is drawn a little larger than the walkable area, so a bird at the
-  // edge still has rock under its feet.
-  ellipse(context, x, y + 16, radiusX + 78, radiusY + 62, "#17505c");
-  ellipse(context, x, y + 14, radiusX + 46, radiusY + 38, "#6d6a75");
-  ellipse(context, x, y, radiusX + 38, radiusY + 28, "#8f8b94");
-  ellipse(context, x, y - 4, radiusX - 26, radiusY - 24, "#5d8a66");
-  ellipse(context, x - 330, y + 110, 120, 46, "#6f9d74");
-  ellipse(context, x + 360, y - 90, 150, 52, "#6f9d74");
-  ellipse(context, x + 210, y + 200, 90, 30, "#6f9d74");
-}
-
-function drawLighthouse(context: CanvasRenderingContext2D): void {
-  const { x, y, radiusX, radiusY } = LIGHTHOUSE;
-
-  const glow = context.createRadialGradient(x, y - 262, 10, x, y - 262, 135);
-  glow.addColorStop(0, "rgb(255 224 130 / 0.75)");
-  glow.addColorStop(1, "rgb(255 224 130 / 0)");
-  context.fillStyle = glow;
-  context.fillRect(x - 135, y - 397, 270, 270);
-
-  ellipse(context, x, y, radiusX, radiusY, "#4a5560");
-  // The tower narrows as it rises. `half` is half its width at a given height.
-  const half = (up: number) => 56 - up * 0.09;
-  const band = (from: number, to: number, colour: string) => {
-    context.fillStyle = colour;
-    context.beginPath();
-    context.moveTo(x - half(from), y - from);
-    context.lineTo(x + half(from), y - from);
-    context.lineTo(x + half(to), y - to);
-    context.lineTo(x - half(to), y - to);
-    context.fill();
+/** Your bird is in the middle, except near the edge of the world. */
+function follow(you: Point | undefined, width: number, height: number): View {
+  const middle = you ?? LIGHTHOUSE;
+  const clamp = (value: number, size: number, world: number) =>
+    Math.max(0, Math.min(world - size, value - size / 2));
+  return {
+    left: clamp(middle.x, width, WORLD.width),
+    top: clamp(middle.y - 30, height, WORLD.height),
+    width,
+    height,
   };
-  band(0, 230, "#f4f1de");
-  band(50, 100, "#d1495b");
-  band(150, 200, "#d1495b");
-
-  context.fillStyle = "#2b3440";
-  context.fillRect(x - 46, y - 238, 92, 12);
-  context.fillStyle = "#ffe082";
-  context.fillRect(x - 26, y - 284, 52, 46);
-  context.fillStyle = "#2b3440";
-  context.beginPath();
-  context.moveTo(x - 38, y - 284);
-  context.lineTo(x, y - 324);
-  context.lineTo(x + 38, y - 284);
-  context.fill();
 }
 
-/** A house standing on its footprint, with a pitched roof and a lit window. */
-function drawHouse(
-  context: CanvasRenderingContext2D,
-  { x, y, width, height }: Box,
-  walls: string,
-  roof: string,
-): void {
-  const left = x - width / 2;
-  const bottom = y + height / 2;
-  const eaves = bottom - 78;
-  context.fillStyle = walls;
-  context.fillRect(left, eaves, width, 78);
-
-  context.fillStyle = roof;
-  context.beginPath();
-  context.moveTo(left - 12, eaves + 6);
-  context.lineTo(left + 22, eaves - height * 0.8);
-  context.lineTo(left + width - 22, eaves - height * 0.8);
-  context.lineTo(left + width + 12, eaves + 6);
-  context.fill();
-
-  context.fillStyle = "#4b3a2f";
-  context.fillRect(left + 24, bottom - 54, 32, 54);
-  context.fillStyle = "#ffe082";
-  context.fillRect(left + width - 58, bottom - 52, 34, 28);
+function isOnScreen({ left, top, width, height }: Standing, view: View): boolean {
+  return (
+    left < view.left + view.width &&
+    left + width > view.left &&
+    top < view.top + view.height &&
+    top + height > view.top
+  );
 }
 
-function drawWall(context: CanvasRenderingContext2D, { x, y, width, height }: Box): void {
-  const up = 26;
-  context.fillStyle = "#5d5a66";
-  context.fillRect(x - width / 2, y + height / 2 - up, width, up);
-  context.fillStyle = "#b3afb8";
-  context.fillRect(x - width / 2, y - height / 2 - up, width, height);
-}
-
-function drawRock(context: CanvasRenderingContext2D, { x, y, radiusX, radiusY }: Round): void {
-  ellipse(context, x, y, radiusX, radiusY, "#5d5a66");
-  ellipse(context, x, y - 12, radiusX * 0.9, radiusY * 0.95, "#8f8b94");
-  ellipse(context, x - radiusX * 0.2, y - 18, radiusX * 0.5, radiusY * 0.45, "#b3afb8");
-}
-
-function drawBird(context: CanvasRenderingContext2D, player: PlayerView, isYou: boolean): void {
-  const look = LOOKS[player.bird] ?? LOOKS[0]!;
-  const before = lastSeen.get(player.id);
-  let facing = before?.facing ?? 1;
-  // Ignore tiny moves: rounding and corrections should not turn a bird around.
-  if (before && Math.abs(player.x - before.x) > 0.2) facing = player.x > before.x ? 1 : -1;
-  lastSeen.set(player.id, { x: player.x, facing });
-
-  // (0, 0) is now the ground between the bird's feet.
-  context.save();
-  context.translate(player.x, player.y);
-
-  ellipse(context, 0, 0, look.width + 6, 8, "rgb(0 0 0 / 0.25)");
-  if (isYou) {
-    context.strokeStyle = "#ffd166";
-    context.lineWidth = 4;
-    context.beginPath();
-    context.ellipse(0, 0, look.width + 14, 13, 0, 0, Math.PI * 2);
-    context.stroke();
+function motionOf(player: PlayerView, seconds: number): Motion {
+  const before = motions.get(player.id);
+  if (!before) {
+    const motion = { x: player.x, y: player.y, yaw: Math.PI / 2, stride: 0, walking: 0 };
+    motions.set(player.id, motion);
+    return motion;
   }
+  const dx = player.x - before.x;
+  const dy = player.y - before.y;
+  const distance = Math.hypot(dx, dy);
+  before.x = player.x;
+  before.y = player.y;
 
-  context.save();
-  context.scale(facing, 1);
-  context.strokeStyle = look.beak;
-  context.lineWidth = 4;
-  context.beginPath();
-  context.moveTo(-7, -12);
-  context.lineTo(-7, 0);
-  context.moveTo(7, -12);
-  context.lineTo(7, 0);
-  context.stroke();
-
-  const headY = -56 - look.neck;
-  context.strokeStyle = look.body;
-  context.lineWidth = 14;
-  context.beginPath();
-  context.moveTo(4, -36);
-  context.lineTo(5, headY);
-  context.stroke();
-
-  ellipse(context, 0, -30, look.width, 23, look.body);
-  ellipse(context, look.width * 0.3, -27, look.width * 0.62, 17, look.belly);
-
-  context.fillStyle = look.beak;
-  context.beginPath();
-  context.moveTo(14, headY - 6);
-  context.lineTo(18 + look.beakLength, headY + 2);
-  context.lineTo(14, headY + 8);
-  context.fill();
-  ellipse(context, 5, headY, 16, 15, look.body);
-  ellipse(context, 11, headY - 3, 5.5, 5.5, "#ffffff");
-  ellipse(context, 12.5, headY - 3, 2.8, 2.8, "#111111");
-  context.restore();
-
-  const name = BIRDS[player.bird] ?? "Bird";
-  context.font = "700 20px ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif";
-  context.textAlign = "center";
-  context.lineJoin = "round";
-  context.lineWidth = 5;
-  context.strokeStyle = "#12313b";
-  context.fillStyle = isYou ? "#ffd166" : "#ffffff";
-  const label = isYou ? `${name} (you)` : name;
-  context.strokeText(label, 0, 34);
-  context.fillText(label, 0, 34);
-  context.restore();
+  // Ignore tiny moves: rounding and corrections should not turn a bird around.
+  const moving = distance > 0.4;
+  // Ease towards the goal by the same amount per second at any frame rate.
+  const ease = (perSecond: number) => 1 - Math.exp(-perSecond * seconds);
+  before.walking += (Number(moving) - before.walking) * ease(12);
+  if (moving) {
+    // Steps follow the distance and not the time, so feet do not slide.
+    before.stride += Math.min(distance, 30) * 0.085;
+    const turn = Math.atan2(dy, dx) - before.yaw;
+    before.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * ease(14);
+  }
+  return before;
 }
 
-function ellipse(
-  context: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radiusX: number,
-  radiusY: number,
-  colour: string,
+/** Paint everything that stands on the island into pictures of its own. */
+function paintStanding(): Standing[] {
+  const pictures: Standing[] = [];
+  /** `up` is how far a thing rises above its footprint. */
+  const add = (y: number, at: Box, up: number, paint: (brush: Brush) => void) => {
+    const edge = 34; // room for lids, ropes and shadows that stick out
+    const left = at.x - at.width / 2 - edge;
+    const top = at.y - at.height / 2 - up - edge;
+    const width = at.width + 2 * edge;
+    const height = at.height + up + 2 * edge;
+    const picture = document.createElement("canvas");
+    picture.width = Math.ceil(width * PAINT_SCALE);
+    picture.height = Math.ceil(height * PAINT_SCALE);
+    const brush = picture.getContext("2d")!;
+    brush.setTransform(PAINT_SCALE, 0, 0, PAINT_SCALE, -left * PAINT_SCALE, -top * PAINT_SCALE);
+    brush.lineCap = "round";
+    brush.lineJoin = "round";
+    paint(brush);
+    // The picture is rounded up to whole pixels, so its size in the world is too.
+    pictures.push({
+      y,
+      left,
+      top,
+      width: picture.width / PAINT_SCALE,
+      height: picture.height / PAINT_SCALE,
+      picture,
+    });
+  };
+
+  for (const prop of ROUND_PROPS) {
+    const footprint = { x: prop.x, y: prop.y, width: prop.radiusX * 2, height: prop.radiusY * 2 };
+    const up = { mast: 230, lamp: 170, tank: 100 }[prop.kind as string] ?? 110;
+    add(prop.y, footprint, up, (brush) => ROUND_PAINTERS[prop.kind](brush, prop));
+  }
+  for (const prop of BOX_PROPS) {
+    // Something long and thin starts at its far end, or it would cover a bird
+    // that stands beside it.
+    const y = prop.height > prop.width ? prop.y - prop.height / 2 : prop.y;
+    add(y, prop, prop.kind === "stove" ? 170 : 100, (brush) => BOX_PAINTERS[prop.kind](brush, prop));
+  }
+  for (const room of ROOMS) {
+    for (const wall of wallsOf(room)) {
+      const flat = wall.side === "north" || wall.side === "south";
+      const y = flat ? wall.y : wall.y - wall.height / 2;
+      add(y, wall, 80, (brush) => drawWall(brush, wall, room));
+    }
+  }
+  paintLighthouse(add);
+  return pictures;
+}
+
+function paintLighthouse(
+  add: (y: number, at: Box, up: number, paint: (brush: Brush) => void) => void,
 ): void {
-  context.fillStyle = colour;
-  context.beginPath();
-  context.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
-  context.fill();
+  const { x, y, radiusX, radiusY, thickness, doors } = LIGHTHOUSE;
+  // The wall runs from the end of each door to the start of the next one.
+  const sorted = [...doors].sort((a, b) => a - b);
+  sorted.forEach((door, i) => {
+    const next = sorted[i + 1] ?? sorted[0]! + Math.PI * 2;
+    const from = door + halfDoor(LIGHTHOUSE, door);
+    const to = next - halfDoor(LIGHTHOUSE, next);
+    const slices = Math.round((to - from) / 0.16);
+    for (let j = 0; j < slices; j++) {
+      const start = from + ((to - from) * j) / slices;
+      const end = from + ((to - from) * (j + 1)) / slices;
+      const middle = (start + end) / 2;
+      const at = {
+        x: x + Math.cos(middle) * (radiusX + thickness / 2),
+        y: y + Math.sin(middle) * (radiusY + thickness / 2),
+        width: 80,
+        height: 80,
+      };
+      add(at.y, at, RING_TALL, (brush) => {
+        drawRingSlice(brush, start, end + 0.006); // overlap a little to hide the seam
+        if (middle > Math.PI && j % 3 === 1) drawPorthole(brush, middle, j % 2 === 0);
+      });
+    }
+  });
+  for (const post of doorPosts(LIGHTHOUSE)) {
+    const footprint = { x: post.x, y: post.y, width: post.radiusX * 2, height: post.radiusY * 2 };
+    const up = post.y < y ? RING_TALL + 8 : 56; // as tall as the wall it ends
+    add(post.y + 2, footprint, up + 20, (brush) => drawPost(brush, post, up));
+  }
+}
+
+function drawGhost(brush: Brush, { x, y }: Point): void {
+  brush.strokeStyle = "#ffffff";
+  brush.lineWidth = 4;
+  brush.setLineDash([9, 7]);
+  brush.beginPath();
+  brush.ellipse(x, y, 34, 17, 0, 0, Math.PI * 2);
+  brush.stroke();
+  brush.setLineDash([]);
+}
+
+const FONT = "ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif";
+
+function drawName(brush: Brush, player: PlayerView, isYou: boolean): void {
+  const name = BIRDS[player.bird] ?? "Bird";
+  brush.font = `800 19px ${FONT}`;
+  brush.textAlign = "center";
+  brush.lineJoin = "round";
+  brush.lineWidth = 5;
+  brush.strokeStyle = "#101a2c";
+  brush.fillStyle = isYou ? "#ffd166" : "#ffffff";
+  brush.strokeText(name, player.x, player.y + 30);
+  brush.fillText(name, player.x, player.y + 30);
+}
+
+function drawPlace(brush: Brush, name: string, view: View): void {
+  brush.font = `800 26px ${FONT}`;
+  brush.textAlign = "center";
+  brush.lineWidth = 7;
+  brush.strokeStyle = "rgb(16 26 44 / 0.85)";
+  brush.fillStyle = "#f4f1de";
+  const x = view.left + view.width / 2;
+  const y = view.top + view.height - 26;
+  brush.strokeText(name, x, y);
+  brush.fillText(name, x, y);
 }
