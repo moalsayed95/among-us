@@ -9,6 +9,8 @@ An original multiplayer social deduction game set on a stormy lighthouse island,
 3. [Smooth movement](docs/03-smooth-movement/README.md)
 4. [Secret roles](docs/04-secret-roles/README.md)
 
+Between chapters: [The new look](docs/new-look/README.md)
+
 ## Run it
 
 ```sh

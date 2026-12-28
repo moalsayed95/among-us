@@ -15,7 +15,7 @@ const perFrame = WALK_SPEED / 60;
 const walk = {
   lag: 150,
   jitter: 20,
-  start: { x: 480, y: 650 }, // two seconds of free grass to the right
+  start: { x: 1300, y: 1570 }, // two seconds of free grass to the right
   ms: 4500,
   keysAt: (ms: number) => (ms >= PRESS && ms < RELEASE ? right : still),
 };
@@ -89,10 +89,10 @@ test("when the server moves you, the picture follows without a jump", () => {
 });
 
 test("a cheat who edits the position in the browser is pulled back", () => {
-  const start = { x: 600, y: 650 };
+  const start = { x: 1300, y: 1570 };
   const bird = new OwnBird(start);
   bird.cheat(150);
-  assert.equal(bird.position().x, 750);
+  assert.equal(bird.position().x, 1450);
   bird.correct(start, 0);
   for (let i = 0; i < 60; i++) bird.advance(1 / 60, still);
   assert.ok(Math.abs(bird.position().x - start.x) < 0.1);
