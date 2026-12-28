@@ -6,13 +6,21 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
 import { createGameServer } from "../server/server.ts";
+import { isLit, lightReach } from "../shared/light.ts";
+import type { Point } from "../shared/map.ts";
 import { BIRDS, CLOSE, type ServerMessage, type Snapshot, type Status } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
 
 const PLAYERS = 8;
 /** The latest status and snapshot in one: everything this client knows. */
 type Known = Omit<Status, "type"> & Omit<Snapshot, "type">;
-type Client = { socket: WebSocket; messages: string[]; latest: Known };
+type Client = {
+  socket: WebSocket;
+  messages: string[];
+  latest: Known;
+  /** Every snapshot, with the phase it came in. */
+  snapshots: (Snapshot & { phase: string })[];
+};
 
 const server = createGameServer().listen(0);
 await once(server, "listening");
@@ -41,7 +49,7 @@ function result(attempt: string, stopped: boolean, detail: string): void {
 }
 
 await until(() => cheat.latest.phase === "roaming");
-await walkAround(2);
+await spreadOut(3);
 
 // 1. Send messages that claim something.
 const before = { ...cheat.latest };
@@ -66,6 +74,7 @@ result(
 cheat.socket.send(JSON.stringify({ type: "work", on: true })); // no job within reach
 for (const message of [
   { type: "strike" }, // a Keeper
+  { type: "sabotage", kind: "ship" }, // a Keeper
   { type: "report" }, // no lantern
   { type: "ring" }, // the bell still rests
   { type: "vote", for: before.players[0]!.id }, // no meeting
@@ -76,11 +85,12 @@ for (const message of [
 const { tick } = cheat.latest;
 await until(() => cheat.latest.tick > tick + 5);
 result(
-  "Strike, ring the bell, vote, finish a job from here",
+  "Strike, light a false fire, ring the bell, vote, finish a job from here",
   cheat.latest.phase === "roaming" &&
-    cheat.latest.players.length === PLAYERS &&
+    cheat.latest.emergency === null &&
+    host.latest.crew.length === PLAYERS &&
     cheat.latest.jobs.every((job) => job.step === 0),
-  "Nobody is missing, no meeting began, and no job is done.",
+  "No fire burns, no meeting began, and no job is done.",
 );
 
 // 3. Come in again through another tab, to watch or to get a second role.
@@ -88,12 +98,32 @@ const late = new WebSocket(address);
 const [code] = await once(late, "close");
 result("Join again in a second tab", code === CLOSE.matchRunning, "The match has started, so the door is closed.");
 
-// 4. Search everything that arrived. We list every field we do not expect, so a
+// 4. Switch off the dark. It is only paint, so a cheat can. Then look for birds
+// that our page would not have shown.
+let sent = 0;
+let beyond = 0;
+for (const { phase, players } of cheat.snapshots) {
+  const me = players.find((player) => player.id === cheat.latest.you)!;
+  if (phase !== "roaming") continue;
+  for (const player of players) {
+    if (player === me) continue;
+    sent += 1;
+    if (!isInLight(me, player)) beyond += 1;
+  }
+}
+const visible = cheat.latest.players.length - 1;
+result(
+  "Lift the dark and look at the whole island",
+  beyond === 0,
+  `Of ${sent} places it was sent, ${beyond} were outside its light. Right now it knows where ${visible} of the other ${PLAYERS - 1} birds are.`,
+);
+
+// 5. Search everything that arrived. We list every field we do not expect, so a
 // leak is found even if it is not called "role".
 const expected = {
   snapshot: "type tick lastStep players".split(" "),
   said: "type from text".split(" "),
-  status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt lanterns bellReadyAt meeting outcome jobs work lamp".split(" "),
+  status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt sabotageReadyAt emergency lanterns bellReadyAt meeting outcome jobs work lamp".split(" "),
   player: "id bird x y working".split(" "),
 };
 const leaks = new Map<string, string>();
@@ -105,6 +135,7 @@ for (const text of cheat.messages) {
   if (message.type === "said") continue;
   if (message.type === "status") {
     if (message.outcome) leaks.set("outcome", "roles before the end");
+    if (message.sabotageReadyAt !== null) leaks.set("sabotageReadyAt", "only Wreckers wait for that");
     if (message.fellowWreckers.length > 0) leaks.set("fellowWreckers", "not empty");
     continue;
   }
@@ -136,22 +167,27 @@ process.exitCode = failed ? 1 : 0;
 async function join(): Promise<Client> {
   const socket = new WebSocket(address);
   const messages: string[] = [];
-  const client = { socket, messages, latest: {} as Known };
+  const client = { socket, messages, latest: {} as Known, snapshots: [] as Client["snapshots"] };
   socket.on("message", (data) => {
     messages.push(data.toString());
-    Object.assign(client.latest, JSON.parse(data.toString()) as ServerMessage);
+    const message = JSON.parse(data.toString()) as ServerMessage;
+    Object.assign(client.latest, message);
+    if (message.type === "snapshot") client.snapshots.push({ ...message, phase: client.latest.phase });
   });
   await until(() => client.latest.tick !== undefined);
   return client;
 }
 
-/** Give the cheat something to look at. */
-async function walkAround(seconds: number): Promise<void> {
-  const steps = seconds / STEP_SECONDS;
-  for (let number = 1; number <= steps; number++) {
+/** The light that our page would draw. A hair wider, because places are rounded for the trip. */
+function isInLight(from: Point, to: Point): boolean {
+  return isLit(from, to, lightReach("keeper", null) + 0.2);
+}
+
+/** Every bird walks off in a direction of its own. */
+async function spreadOut(seconds: number): Promise<void> {
+  for (let number = 1; number <= seconds / STEP_SECONDS; number++) {
     clients.forEach(({ socket }, i) => {
-      const turn = Math.floor(number / 10 + i) % 4;
-      const held = { up: turn === 0, right: turn === 1, down: turn === 2, left: turn === 3 };
+      const held = { up: i % 3 === 0, right: i % 4 < 2, down: i % 3 === 1, left: i % 4 > 1 };
       socket.send(JSON.stringify({ type: "input", number, keys: held }));
     });
     await new Promise((resolve) => setTimeout(resolve, STEP_SECONDS * 1000));
