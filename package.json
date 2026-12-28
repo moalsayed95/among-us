@@ -11,6 +11,7 @@
     "build": "esbuild client/main.ts --bundle --format=esm --minify --outfile=dist/client.js",
     "start": "node server/main.ts",
     "birds": "node scripts/birds.ts",
+    "cheat": "node scripts/cheat.ts",
     "check": "tsc",
     "test": "node --test \"test/*.test.ts\""
   },
