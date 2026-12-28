@@ -1,7 +1,15 @@
 // The true state of one match, and the only code that changes it.
 // Nothing here knows about sockets, so tests can play a match without a network.
-import { BIRDS, MAX_PLAYERS, MIN_PLAYERS, type Phase, type Step } from "../shared/protocol.ts";
+import {
+  BIRDS,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  type Phase,
+  type Role,
+  type Step,
+} from "../shared/protocol.ts";
 import { move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
+import { dealRoles } from "./roles.ts";
 
 /** How long everyone stands still to read their role. */
 export const DEALING_TICKS = 5 * TICKS_PER_SECOND;
@@ -21,6 +29,8 @@ export type Player = {
   bird: number;
   x: number;
   y: number;
+  /** Private: the secret this whole game is about. Null in the lobby. */
+  role: Role | null;
   /** Private: steps we have not done yet, which tell where this player will go. */
   waiting: Step[];
   /** The number of the last step we did. */
@@ -57,6 +67,7 @@ export function startMatch(match: Match, by: Player): boolean {
   for (const player of match.players.values()) {
     Object.assign(player, startingPlace(player.bird, MAX_PLAYERS));
   }
+  dealRoles(match);
   return true;
 }
 
@@ -65,6 +76,7 @@ export function endMatch(match: Match, by: Player): boolean {
   if (by !== hostOf(match) || match.phase === "lobby") return false;
   match.phase = "lobby";
   match.phaseEndsAt = null;
+  for (const player of match.players.values()) player.role = null;
   return true;
 }
 
@@ -78,6 +90,7 @@ export function addPlayer(match: Match): Player | null {
     id: `p${match.nextId++}`,
     bird,
     ...startingPlace(bird, MAX_PLAYERS),
+    role: null,
     waiting: [],
     lastStep: 0,
     allowance: 0,

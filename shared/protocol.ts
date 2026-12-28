@@ -24,6 +24,9 @@ export type ClientMessage = ({ type: "input" } & Step) | { type: "start" } | { t
 /** Where a match is. The server moves it along, browsers only show it. */
 export type Phase = "lobby" | "dealing" | "roaming";
 
+/** Keepers keep the lamp burning. Wreckers try to put it out. */
+export type Role = "keeper" | "wrecker";
+
 /** What one player is allowed to know about a player on the island. */
 export type PlayerView = {
   id: string;
@@ -64,6 +67,11 @@ export const BIRDS = [
 
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = BIRDS.length;
+
+/** How many Wreckers hide in a match. Everyone may know this number. */
+export function wreckersFor(players: number): number {
+  return players >= 7 ? 2 : 1;
+}
 
 /** Why the server closed a connection. Codes 4000 to 4999 are ours to define. */
 export const CLOSE = {
