@@ -20,7 +20,7 @@ export function mayNotice(viewer: Player, other: Player): boolean {
  */
 function reaches(viewer: Player, match: Match, spot: Point): boolean {
   if (match.phase !== "roaming" || !viewer.alive) return true;
-  return isLit(viewer, spot, lightReach(viewer.role));
+  return isLit(viewer, spot, lightReach(viewer.role, match.emergency));
 }
 
 /** What changes all the time: who is where. Sent on every tick. */
@@ -67,6 +67,13 @@ export function statusFor(viewer: Player, match: Match): Status {
     fellowWreckers,
     alive: viewer.alive,
     strikeReadyAt: viewer.role === "wrecker" && viewer.alive ? viewer.strikeReadyAt : null,
+    sabotageReadyAt: viewer.role === "wrecker" && viewer.alive ? match.sabotageReadyAt : null,
+    emergency: match.emergency && {
+      kind: match.emergency.kind,
+      from: match.emergency.from,
+      until: match.emergency.until,
+      spots: match.emergency.spots.map(({ place, x, y, what, seconds, fixed }) => ({ place, x, y, what, seconds, fixed })),
+    },
     lanterns: match.lanterns
       .filter((lantern) => reaches(viewer, match, lantern))
       .map(({ id, bird, x, y }) => ({ id, bird, x: Math.round(x), y: Math.round(y) })),
@@ -78,7 +85,7 @@ export function statusFor(viewer: Player, match: Match): Status {
     },
     jobs: viewer.jobs.map(({ id, step }) => ({ id, step })),
     work: viewer.work && {
-      id: viewer.work.job.id,
+      id: "job" in viewer.work.on ? viewer.work.on.job.id : null,
       from: viewer.work.from,
       until: viewer.work.until,
     },

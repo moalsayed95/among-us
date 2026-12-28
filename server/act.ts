@@ -4,6 +4,7 @@ import type { ClientMessage, Said } from "../shared/protocol.ts";
 import { startWork, stopWork } from "./jobs.ts";
 import { addStep, endMatch, type Match, type Player, startMatch } from "./match.ts";
 import { readyToVote, report, ring, vote } from "./meeting.ts";
+import { sabotage } from "./sabotage.ts";
 import { strike } from "./strike.ts";
 import { say } from "./talk.ts";
 
@@ -22,6 +23,9 @@ export function act(match: Match, player: Player, message: ClientMessage): Said 
       break;
     case "strike":
       strike(match, player);
+      break;
+    case "sabotage":
+      sabotage(match, player, message.kind);
       break;
     case "report":
       report(match, player);

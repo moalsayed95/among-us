@@ -29,6 +29,8 @@ test("anything else is refused", () => {
     "[]",
     "{}",
     '{"type":"teleport","x":1,"y":1}',
+    '{"type":"sabotage"}',
+    '{"type":"sabotage","kind":"earthquake"}',
     '{"type":"input","number":1}',
     '{"type":"input","number":1,"keys":null}',
     JSON.stringify({ type: "input", keys }),

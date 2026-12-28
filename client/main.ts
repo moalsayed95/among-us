@@ -98,7 +98,7 @@ function frame(now: number): void {
     spots: status.meeting ? [] : spotsOf(status),
     bubbles: bubblesNow(),
     isMeeting: status.meeting !== null,
-    ...(use.dark && status.phase === "roaming" && status.alive && { light: lightReach(status.role) }),
+    ...(use.dark && status.phase === "roaming" && status.alive && { light: lightReach(status.role, status.emergency) }),
     lamp: status.phase === "lobby" ? 1 : lamp.done / lamp.total,
   });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);

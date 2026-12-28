@@ -1,6 +1,7 @@
 // How far a lantern shines, and what stops its light.
 // The server decides with this whom it tells you about, and your browser draws
 // the dark with it, so the picture and the truth have the same edge.
+import type { Emergency } from "./emergency.ts";
 import { halfDoor, LIGHTHOUSE, type Point, ROOMS, wallsOf } from "./map.ts";
 import type { Role } from "./protocol.ts";
 
@@ -12,8 +13,12 @@ export const KEEPER_LIGHT = 430;
 /** Wreckers know the dark, so they see a little further than the birds they hunt. */
 export const WRECKER_LIGHT = 510;
 
-export function lightReach(role: Role | null): number {
-  return role === "wrecker" ? WRECKER_LIGHT : KEEPER_LIGHT;
+/** What is left for a Keeper when there is water in the oil. */
+export const LOW_LIGHT = 175;
+
+export function lightReach(role: Role | null, emergency: Emergency | null): number {
+  if (role === "wrecker") return WRECKER_LIGHT; // they keep a dry can for themselves
+  return emergency?.kind === "oil" ? LOW_LIGHT : KEEPER_LIGHT;
 }
 
 type Line = { from: Point; to: Point };

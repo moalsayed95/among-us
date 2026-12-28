@@ -11,6 +11,7 @@ import type { Verdict } from "../shared/protocol.ts";
 import { startingPlace } from "../shared/world.ts";
 import { stopWork } from "./jobs.ts";
 import type { Match, Player } from "./match.ts";
+import { endEmergency } from "./sabotage.ts";
 import { becomeEcho } from "./strike.ts";
 
 export type Meeting = {
@@ -39,7 +40,8 @@ export function report(match: Match, by: Player): boolean {
 /** Everyone may ring the bell once in a match. */
 export function ring(match: Match, by: Player): boolean {
   if (match.phase !== "roaming" || !by.alive || by.hasRung) return false;
-  if (match.tick < match.bellReadyAt || !isAtBell(by)) return false;
+  // Nobody may call the others away while something is wrong on the island.
+  if (match.emergency || match.tick < match.bellReadyAt || !isAtBell(by)) return false;
   by.hasRung = true;
   gather(match, by, null);
   return true;
@@ -56,6 +58,7 @@ function gather(match: Match, caller: Player, lantern: string | null): void {
     stopWork(player);
   }
   match.lanterns = [];
+  if (match.emergency) endEmergency(match);
   const living = livingIn(match);
   living.forEach((player, i) => Object.assign(player, startingPlace(i, living.length)));
 }

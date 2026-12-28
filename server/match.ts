@@ -1,6 +1,7 @@
 // The true state of one match, and the only code that changes it.
 // Nothing here knows about sockets, so tests can play a match without a network.
 import { randomInt } from "node:crypto";
+import type { Emergency } from "../shared/emergency.ts";
 import type { Job } from "../shared/jobs.ts";
 import {
   BIRDS,
@@ -17,6 +18,7 @@ import { ashore, move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../
 import { dealJobs, keepWorking, readLamp } from "./jobs.ts";
 import { countVotes, leaveMeeting, type Meeting, restBell, startVoting } from "./meeting.ts";
 import { dealRoles, type Pick } from "./roles.ts";
+import { restSabotage } from "./sabotage.ts";
 import { restWreckers } from "./strike.ts";
 import { endIfWon } from "./winning.ts";
 
@@ -32,6 +34,9 @@ const CLOCK_SLACK = 1.05;
 // Leave up to this many steps waiting. They cover for the next late one, so the
 // bird keeps an even pace on everyone else's screen.
 const COMFORTABLE_QUEUE = 2;
+
+/** A job from the list, or one spot of the emergency by its index. */
+export type Work = { job: Job } | { spot: number };
 
 export type Player = {
   id: string;
@@ -51,7 +56,7 @@ export type Player = {
   /** Private: this player's list. */
   jobs: Job[];
   /** What the player is busy with, or null. The ticks are when it began and ends. */
-  work: { job: Job; from: number; until: number; lastStepBefore: number } | null;
+  work: { on: Work; from: number; until: number; lastStepBefore: number } | null;
   /** Private: steps we have not done yet, which tell where this player will go. */
   waiting: Step[];
   /** The number of the last step we did. */
@@ -74,6 +79,9 @@ export type Match = {
   /** Who was missing at the last roll call. */
   missing: Set<string>;
   bellReadyAt: number;
+  /** Private: the tick from which Wreckers can set off an emergency. */
+  sabotageReadyAt: number;
+  emergency: Emergency | null;
   meeting: Meeting | null;
   outcome: Outcome | null;
   /** What everyone knows about the lamp: the count when the tide last turned. */
@@ -91,6 +99,8 @@ export function createMatch(): Match {
     lanterns: [],
     missing: new Set(),
     bellReadyAt: 0,
+    sabotageReadyAt: 0,
+    emergency: null,
     meeting: null,
     outcome: null,
     lamp: { done: 0, total: 0 },
@@ -139,6 +149,7 @@ export function endMatch(match: Match, by: Player): boolean {
   }
   match.lanterns = [];
   match.missing.clear();
+  match.emergency = null;
   match.meeting = null;
   match.outcome = null;
   return true;
@@ -197,6 +208,7 @@ export function startRound(match: Match): void {
   match.phaseEndsAt = null;
   match.meeting = null;
   restWreckers(match);
+  restSabotage(match);
   restBell(match);
 }
 

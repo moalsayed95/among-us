@@ -6,7 +6,7 @@ import type { Player } from "../server/match.ts";
 import { strike } from "../server/strike.ts";
 import { Post, snapshotFor, statusFor } from "../server/view.ts";
 import { nextStep } from "../shared/jobs.ts";
-import { isLit, KEEPER_LIGHT, lightReach, litOutline, WRECKER_LIGHT } from "../shared/light.ts";
+import { isLit, KEEPER_LIGHT, litOutline, LOW_LIGHT, WRECKER_LIGHT } from "../shared/light.ts";
 import { type Point, WORLD } from "../shared/map.ts";
 import { LANTERN_REACH } from "../shared/meeting.ts";
 import { STRIKE_REACH } from "../shared/strike.ts";
@@ -52,7 +52,7 @@ test("whatever you can reach, you can also see", () => {
     const to = { x: from.x + Math.cos(angle) * away, y: from.y + Math.sin(angle) * away };
     if (!isFree(from, "low") || !isFree(to, "low") || wallBetween(from, to)) continue;
     checked += 1;
-    assert.ok(isLit(from, to, lightReach("keeper")), JSON.stringify([from, to]));
+    assert.ok(isLit(from, to, LOW_LIGHT), JSON.stringify([from, to]));
   }
 });
 
