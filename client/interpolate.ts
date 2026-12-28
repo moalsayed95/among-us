@@ -9,6 +9,9 @@ const TICK_MS = STEP_SECONDS * 1000;
 // time for a snapshot that arrives late.
 const TICKS_BEHIND = 2;
 
+// A hidden tab receives snapshots but draws nothing. Two seconds is plenty.
+const MAX_SNAPSHOTS = 40;
+
 export class OtherBirds {
   #snapshots: Snapshot[] = [];
   /** When tick 0 would have arrived, on this browser's clock. */
@@ -17,6 +20,7 @@ export class OtherBirds {
   /** Keep a snapshot that arrived at `now`, in milliseconds. */
   add(snapshot: Snapshot, now: number): void {
     this.#snapshots.push(snapshot);
+    if (this.#snapshots.length > MAX_SNAPSHOTS) this.#snapshots.shift();
 
     // Snapshots arrive unevenly, but ticks are exactly 50 ms apart. A slow
     // average gives a steady clock, so late arrivals do not shake the picture.
