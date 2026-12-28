@@ -8,7 +8,7 @@ import { Room } from "./room.ts";
 // `npm run load` counted 100 full rooms before one process fell behind, on a slow
 // machine. A server that is full says so. One that is overloaded spoils every match
 // it has, so stop well before that.
-const MAX_ROOMS = 60;
+const MAX_ROOMS = Number(process.env.MAX_ROOMS ?? 60);
 const HEARTBEAT_MS = 15_000;
 /** Whoever connects and says nothing only takes up space. */
 const HELLO_MS = 5000;

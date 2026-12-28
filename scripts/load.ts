@@ -1,5 +1,6 @@
 // How many full rooms can one server process carry? `npm run load` keeps adding
 // rooms of ten birds, all in a match and all walking, until the server falls behind.
+// With `npm run load -- 3` they sail through the harbour to three servers.
 //
 // The players run in processes of their own. Otherwise they would take time away
 // from the server, and we would measure our measuring.
@@ -8,6 +9,7 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { cpus } from "node:os";
 import { WebSocket } from "ws";
+import { createHarbour } from "../server/harbour.ts";
 import { createGameServer } from "../server/server.ts";
 import { MAX_PLAYERS, type ServerMessage } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/ticks.ts";
@@ -15,7 +17,7 @@ import { STEP_SECONDS } from "../shared/ticks.ts";
 const TICK_MS = STEP_SECONDS * 1000;
 /** An overloaded server does not break. Its ticks come late, and the night goes slower. */
 const SLOWEST = 0.98;
-const LEVELS = [25, 50, 75, 100, 150, 200, 300, 400];
+const LEVELS = [25, 50, 75, 100, 150, 200, 300, 400, 600];
 const DEALING_MS = 6500; // joining, and then five seconds of reading your role
 const MEASURE_MS = 5000;
 const PLAYER_PROCESSES = 2;
@@ -24,21 +26,22 @@ type FromServer = { cpu: number; memory: number };
 /** `gaps` are the times between two snapshots, in milliseconds. */
 type FromPlayers = { gaps: number[]; bytes: number };
 
-if (process.argv[2] === "server") runServer();
+if (process.argv[2] === "server") await runServer(Number(process.argv[3]));
 else if (process.argv[2] === "players") runPlayers(process.argv[3]!);
-else await measure(Number(process.argv[2] ?? Infinity));
+else await measure(Number(process.argv[2] ?? 1));
 
-async function measure(mostRooms: number): Promise<void> {
-  const server = child("server");
+async function measure(servers: number): Promise<void> {
+  const server = child("server", String(servers));
   const [port] = (await once(server, "message")) as [number];
   const players = Array.from({ length: PLAYER_PROCESSES }, () =>
-    child("players", process.env.LOAD_ADDRESS ?? `ws://localhost:${port}/ws`),
+    child("players", `ws://localhost:${port}/ws`),
   );
-  console.log(`${cpus()[0]?.model.trim()}, Node ${process.version}. One server process.\n`);
+  console.log(`${cpus()[0]?.model.trim()}, Node ${process.version}. ${servers === 1 ? "One server" : `${servers} servers behind a harbour`}.\n`);
+  // Behind a harbour, this is the harbour alone.
   console.log("rooms  players  processor  memory   to each player  99% of gaps under  game speed");
 
   let rooms = 0;
-  for (const level of LEVELS.filter((level) => level <= mostRooms)) {
+  for (const level of LEVELS) {
     for (; rooms < level; rooms++) players[rooms % players.length]!.send({ room: `L${1000 + rooms}` });
     await pause(DEALING_MS);
     await Promise.all([server, ...players].map((one) => ask(one, "start")));
@@ -81,8 +84,11 @@ function pause(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function runServer(): void {
-  const server = createGameServer(Infinity).listen(0, () => {
+async function runServer(servers: number): Promise<void> {
+  process.env.MAX_ROOMS = "Infinity"; // we want to see it struggle
+  const harbour = servers > 1 ? createHarbour(servers) : null;
+  await harbour?.ready();
+  const server = (harbour?.server ?? createGameServer(Infinity)).listen(0, () => {
     process.send!((server.address() as AddressInfo).port);
   });
   let cpu = process.cpuUsage();
