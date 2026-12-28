@@ -76,6 +76,27 @@
             <span id="tide-news"></span>
           </div>
         </div>
+        <section id="emergency" aria-live="assertive" hidden>
+          <h2></h2>
+          <p></p>
+          <div id="route">
+            <div id="sea">
+              <svg id="ship" viewBox="0 0 46 34" aria-hidden="true">
+                <path d="M4 22h38l-6 10H10z" fill="var(--foam)" />
+                <path d="M21 2v18H9zM24 5l12 15H24z" fill="var(--foam)" />
+              </svg>
+              <svg id="rocks" viewBox="0 0 46 34" aria-hidden="true">
+                <path d="M1 32 10 12l7 9L26 3l9 16 5-5 5 18z" fill="#e58f8a" />
+              </svg>
+            </div>
+            <b id="route-clock" role="timer"></b>
+          </div>
+        </section>
+        <section id="sabotage" aria-label="Make trouble" hidden>
+          <p></p>
+          <button type="button"><kbd>1</kbd>Water the oil</button>
+          <button type="button"><kbd>2</kbd>Light false fires</button>
+        </section>
         <section id="verdict" aria-live="polite" hidden>
           <canvas width="600" height="360"></canvas>
           <h2></h2>

@@ -14,6 +14,7 @@ import { draw } from "./draw.ts";
 import { OtherBirds } from "./interpolate.ts";
 import { showJobs, spotsOf } from "./jobs.ts";
 import { watchKeyboard } from "./keyboard.ts";
+import { onSabotage, showEmergency, trouble } from "./emergency.ts";
 import { delay, onCheat, showKnown, showNumbers, use } from "./lab.ts";
 import { showFate } from "./fate.ts";
 import { drawLobby, isOnJetty, onHostButton, showCode, showIsland, showLobby } from "./lobby.ts";
@@ -60,7 +61,9 @@ onCheat(() => ownBird?.cheat(150));
 onHostButton((type) => send({ type }));
 onAction(send);
 onMeeting(send);
+onSabotage(send);
 
+let light = 0;
 let lastFrame = performance.now();
 function frame(now: number): void {
   const seconds = Math.max(0, now - lastFrame) / 1000;
@@ -86,7 +89,12 @@ function frame(now: number): void {
   if (mine) players.push(use.prediction ? { ...mine, ...ownBird.position() } : mine);
 
   const ghost = use.ghost ? mine : undefined;
-  const { fellowWreckers, lanterns, lamp } = status;
+  const { fellowWreckers, lanterns, lamp, emergency } = status;
+  // The server switches at once. A flame takes a moment to shrink or to grow.
+  const reach = lightReach(status.role, emergency);
+  light += (reach - light) * (1 - Math.exp(-8 * seconds));
+  const isDark = use.dark && status.phase === "roaming" && status.alive;
+  const alarms = trouble(status);
   canvas.classList.toggle("echo", !status.alive);
   draw(canvas, {
     tick: latest.tick,
@@ -95,10 +103,11 @@ function frame(now: number): void {
     ghost,
     fellowWreckers,
     lanterns,
-    spots: status.meeting ? [] : spotsOf(status),
+    spots: status.meeting ? [] : alarms.length > 0 ? alarms : spotsOf(status),
+    fires: emergency?.kind === "ship" ? emergency.spots : [],
     bubbles: bubblesNow(),
     isMeeting: status.meeting !== null,
-    ...(use.dark && status.phase === "roaming" && status.alive && { light: lightReach(status.role, status.emergency) }),
+    ...(isDark && { light }),
     lamp: status.phase === "lobby" ? 1 : lamp.done / lamp.total,
   });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);
@@ -116,6 +125,7 @@ function showSnapshot(snapshot: Snapshot): void {
   showTide(snapshot.tick);
   showJobs(status);
   showAction(status, snapshot);
+  showEmergency(status, snapshot.tick);
   showFate(status);
   showMeeting(status, snapshot.tick);
   showOver(status);

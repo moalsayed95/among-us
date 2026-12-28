@@ -10,6 +10,7 @@ export const INK = "#08261e";
 export const FOAM = "#f1f8f3";
 export const LAMP = "#ffc83d";
 export const VIOLET = "#bca8f7";
+export const RED = "#cf3f3a";
 
 /** Random numbers that come out the same every time, so grass never flickers. */
 export function dice(seed: number): (from?: number, to?: number) => number {

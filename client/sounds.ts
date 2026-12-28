@@ -61,6 +61,13 @@ function bell(strokes: number): void {
   }
 }
 
+/** A foghorn: two low, rough notes. */
+function horn(): void {
+  for (const [i, pitch] of [104, 78].entries()) {
+    for (const [ratio, loud] of [[1, 0.2], [2.01, 0.1], [3.02, 0.05]] as const) tone(pitch * ratio, 1.3, loud, i * 1.0, 0.97);
+  }
+}
+
 let before: { status: Status; tick: number; players: PlayerView[] } | null = null;
 
 /** Compare with a moment ago, and play what changed. */
@@ -79,6 +86,17 @@ export function playSounds(status: Status, { tick, players }: Snapshot): void {
   }
   const voted = (s: Status) => s.meeting?.voted.length ?? 0;
   if (voted(status) > voted(last.status)) tone(520, 0.09, 0.2, 0, 0.6);
+
+  const began = status.emergency && !last.status.emergency ? status.emergency.kind : null;
+  if (began === "ship") horn();
+  if (began === "oil") {
+    water(1.4, 0.35, 500, 160);
+    [294, 247, 196].forEach((note, i) => tone(note, 0.5, 0.12, i * 0.16));
+  }
+  const fixed = (s: Status) => s.emergency?.spots.filter((spot) => spot.fixed).length ?? 0;
+  const isOver = last.status.emergency && !status.emergency && status.phase === "roaming";
+  if (isOver) [392, 523, 659].forEach((note, i) => tone(note, 0.5, 0.13, i * 0.11));
+  else if (fixed(status) > fixed(last.status)) tone(392, 0.4, 0.13);
 
   const steps = (s: Status) => s.jobs.reduce((sum, job) => sum + job.step, 0);
   if (steps(status) > steps(last.status)) {

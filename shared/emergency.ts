@@ -29,8 +29,8 @@ export const DRAIN: FixSpot = { place: "Oil store", x: 2505, y: 645, what: "Drai
  * There are always two, one from each list, so no bird can be at both.
  */
 export const FALSE_LIGHTS: [FixSpot[], FixSpot[]] = [
-  [falseLight("West cliff", 300, 1230), falseLight("North-west shore", 520, 640), falseLight("Seal rocks", 640, 1720)],
-  [falseLight("East cliff", 2900, 1250), falseLight("North-east shore", 2700, 560), falseLight("Tide pools", 2560, 1690)],
+  [falseLight("West cliff", 340, 1370), falseLight("Cottage shore", 520, 640), falseLight("Seal rocks", 640, 1720)],
+  [falseLight("East cliff", 2900, 1250), falseLight("Oil store cliff", 2700, 560), falseLight("Tide pools", 2560, 1690)],
 ];
 export const SHIP_TICKS = 45 * TICKS_PER_SECOND;
 

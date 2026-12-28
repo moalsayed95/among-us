@@ -179,6 +179,22 @@ body:not([data-phase="lobby"]) #walk, [data-view="island"] :is(#jetty, #lobby h1
 #strike:disabled { border-color: var(--violet-ink); background: var(--violet-ink); color: var(--violet); opacity: 1; }
 #strike:disabled kbd { background: #43346f; }
 
+/* An emergency. The ship sails towards the rocks while the time runs out. */
+#emergency { position: absolute; top: 64px; left: 50%; translate: -50% 0; width: min(430px, 42vw); padding: 14px 20px 16px; border-radius: 12px; background: var(--red); color: #fff; text-align: center; pointer-events: none; animation: arrive 0.3s; }
+#emergency h2 { font-size: 25px; }
+#emergency p { margin-top: 5px; font-size: 16px; font-weight: 600; }
+#sea { position: relative; height: 40px; margin: 6px 40px 6px 0; border-bottom: 4px solid #7e1f1c; }
+#ship { position: absolute; bottom: -4px; width: 46px; translate: -40% 0; animation: rock 1.4s ease-in-out infinite alternate; }
+#rocks { position: absolute; right: -40px; bottom: -4px; width: 50px; }
+#route-clock { font-size: 18px; font-variant-numeric: tabular-nums; }
+#emergency.soon #route-clock { font-size: 24px; }
+
+#sabotage { position: absolute; right: 16px; bottom: 16px; display: grid; gap: 8px; width: 232px; }
+#sabotage p { color: var(--violet); font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px var(--ink); }
+#sabotage button { padding: 10px 14px 10px 10px; border-color: var(--violet); background: var(--violet-ink); color: var(--violet); text-align: left; }
+#sabotage button:hover:enabled { background: #35275f; }
+#sabotage kbd { display: inline-block; min-width: 28px; margin-right: 10px; padding: 2px 8px; border-radius: 5px; background: var(--violet); color: var(--violet-ink); font: inherit; text-align: center; }
+
 /* Your role fills the screen: a lamp that burns, or one that goes out. */
 #reveal { position: absolute; z-index: 2; inset: 0; display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); align-items: start; gap: 5vw; padding: 0 5vw; animation: arrive 0.3s; }
 #reveal[data-role="keeper"] { --iron: var(--ink); --iron-up: #1d4a3e; background: var(--lamp); color: var(--ink); }
@@ -293,6 +309,8 @@ body:not([data-phase="lobby"]) #walk, [data-view="island"] :is(#jetty, #lobby h1
   #jobs, #hud { width: 44vw; padding-inline: 12px; font-size: 14px; }
   #hud svg { display: none; }
   #hud > div { grid-template-columns: 1fr; }
+  #emergency { top: auto; bottom: 150px; width: 92vw; }
+  #sabotage { right: 10px; bottom: 84px; width: 190px; }
   #meeting { width: auto; inset: 40% 0 0; }
   #verdict { right: 0; }
   #reveal { grid-template-columns: 1fr; align-content: start; }
