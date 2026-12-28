@@ -17,6 +17,8 @@ export type Scene = {
   players: PlayerView[];
   /** The id of your own bird. */
   you: string;
+  /** For the lab: where the server last said your bird was. */
+  ghost?: PlayerView;
 };
 
 type Look = {
@@ -72,6 +74,16 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
   );
 
   drawIsland(context);
+  if (scene.ghost) {
+    const { x, y } = scene.ghost;
+    context.strokeStyle = "#ffffff";
+    context.lineWidth = 4;
+    context.setLineDash([9, 7]);
+    context.beginPath();
+    context.ellipse(x, y, 30, 15, 0, 0, Math.PI * 2);
+    context.stroke();
+    context.setLineDash([]);
+  }
 
   // Things lower on the screen are closer to us, so draw them last.
   const things = scene.players.map((player) => ({

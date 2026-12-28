@@ -46,6 +46,8 @@
       #lab[hidden] { display: none; }
       #lab label { display: flex; align-items: center; gap: 8px; }
       #lab input { accent-color: #ffd166; }
+      #lab button { padding: 5px 12px; }
+      #numbers { font-variant-numeric: tabular-nums; }
       #lab output { min-width: 58px; font-variant-numeric: tabular-nums; }
       canvas { display: block; width: 100%; flex: 1; min-height: 0; }
     </style>
@@ -61,6 +63,9 @@
       <label>Round trip <input id="lag" type="range" min="0" max="500" step="10" value="150" /><output for="lag"></output></label>
       <label>Jitter <input id="jitter" type="range" min="0" max="100" step="5" value="20" /><output for="jitter"></output></label>
       <label><input id="predict" type="checkbox" checked /> Prediction</label>
+      <label><input id="ghost" type="checkbox" checked /> Show the server's position</label>
+      <button id="cheat" type="button">Cheat: jump ahead</button>
+      <span id="numbers"></span>
     </section>
     <canvas id="game"></canvas>
     <script type="module" src="/client.js"></script>

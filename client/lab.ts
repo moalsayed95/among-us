@@ -8,12 +8,24 @@ panel.hidden = !isOpen;
 
 export const delay: Delay = { lag: 0, jitter: 0 };
 /** What the lab can switch off, to compare before and after. */
-export const use = { prediction: true };
+export const use = { prediction: true, ghost: false };
 
 if (isOpen) {
   slider("lag", (value) => (delay.lag = value));
   slider("jitter", (value) => (delay.jitter = value));
   checkbox("predict", (on) => (use.prediction = on));
+  checkbox("ghost", (on) => (use.ghost = on));
+}
+
+export function onCheat(action: () => void): void {
+  panel.querySelector("#cheat")!.addEventListener("click", action);
+}
+
+export function showNumbers(unconfirmed: number, corrections: number): void {
+  if (!isOpen) return;
+  const text = `Steps on their way: ${unconfirmed}. Corrections: ${corrections}`;
+  const numbers = panel.querySelector("#numbers")!;
+  if (numbers.textContent !== text) numbers.textContent = text;
 }
 
 function slider(id: string, onChange: (value: number) => void): void {

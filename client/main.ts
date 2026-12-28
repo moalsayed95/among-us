@@ -2,7 +2,7 @@
 import { type ClientMessage, isRoomCode, type Keys, type Snapshot } from "../shared/protocol.ts";
 import { draw } from "./draw.ts";
 import { watchKeyboard } from "./keyboard.ts";
-import { delay, use } from "./lab.ts";
+import { delay, onCheat, showNumbers, use } from "./lab.ts";
 import { delayed } from "./network.ts";
 import { OwnBird } from "./predict.ts";
 
@@ -25,6 +25,7 @@ const send = delayed(delay, (message: ClientMessage) => {
 const receive = delayed(delay, showSnapshot);
 
 watchKeyboard((held) => (keys = held));
+onCheat(() => ownBird?.cheat(150));
 
 let lastFrame = performance.now();
 function frame(now: number): void {
@@ -43,7 +44,9 @@ function frame(now: number): void {
     const here = ownBird.position();
     players = players.map((player) => (player.id === you ? { ...player, ...here } : player));
   }
-  draw(canvas, { players, you });
+  const ghost = use.ghost ? latest.players.find((player) => player.id === you) : undefined;
+  draw(canvas, { players, you, ghost });
+  showNumbers(ownBird.unconfirmed, ownBird.corrections);
 }
 requestAnimationFrame(frame);
 
@@ -55,7 +58,9 @@ function showSnapshot(snapshot: Snapshot): void {
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
 
   const mine = snapshot.players.find((player) => player.id === snapshot.you);
-  if (mine) ownBird ??= new OwnBird(mine);
+  if (!mine) return;
+  ownBird ??= new OwnBird(mine);
+  ownBird.correct(mine, snapshot.lastStep);
 }
 
 socket.addEventListener("close", (event) => {
