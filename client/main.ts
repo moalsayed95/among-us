@@ -1,8 +1,8 @@
-// The browser side: send which keys are held, draw what the server says.
+// The browser side: walk your own bird, send its steps, and draw everyone.
 import { type ClientMessage, isRoomCode, type Keys, type Snapshot } from "../shared/protocol.ts";
 import { draw } from "./draw.ts";
 import { watchKeyboard } from "./keyboard.ts";
-import { delay } from "./lab.ts";
+import { delay, use } from "./lab.ts";
 import { delayed } from "./network.ts";
 import { OwnBird } from "./predict.ts";
 
@@ -16,7 +16,7 @@ const socket = new WebSocket(`${scheme}://${location.host}/ws?room=${room}`);
 
 let latest: Snapshot | null = null;
 let keys: Keys = { up: false, down: false, left: false, right: false };
-const ownBird = new OwnBird();
+let ownBird: OwnBird | null = null;
 
 // Both directions go through the lab's delay, which is zero in a normal game.
 const send = delayed(delay, (message: ClientMessage) => {
@@ -30,30 +30,36 @@ let lastFrame = performance.now();
 function frame(now: number): void {
   const seconds = Math.max(0, now - lastFrame) / 1000;
   lastFrame = now;
-  if (latest && socket.readyState === WebSocket.OPEN) {
+  requestAnimationFrame(frame);
+  if (!latest || !ownBird) return;
+
+  if (socket.readyState === WebSocket.OPEN) {
     for (const step of ownBird.advance(seconds, keys)) send({ type: "input", ...step });
   }
-  requestAnimationFrame(frame);
+
+  const { you } = latest;
+  let players = latest.players;
+  if (use.prediction) {
+    const here = ownBird.position();
+    players = players.map((player) => (player.id === you ? { ...player, ...here } : player));
+  }
+  draw(canvas, { players, you });
 }
 requestAnimationFrame(frame);
 
 socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as Snapshot));
 
-// Draw exactly what arrives, 20 times a second. It looks a little jerky, and
-// your own bird answers late. Chapter 3 fixes both.
 function showSnapshot(snapshot: Snapshot): void {
   latest = snapshot;
   const count = latest.players.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
-  draw(canvas, latest);
+
+  const mine = snapshot.players.find((player) => player.id === snapshot.you);
+  if (mine) ownBird ??= new OwnBird(mine);
 }
 
 socket.addEventListener("close", (event) => {
   setStatus(`${event.reason || "Connection lost"}. Reload the page to try again.`);
-});
-
-window.addEventListener("resize", () => {
-  if (latest) draw(canvas, latest);
 });
 
 invite.addEventListener("click", async () => {

@@ -1,5 +1,5 @@
-// Turns a snapshot into a picture. It only reads: drawing never changes the game.
-import { BIRDS, type PlayerView, type Snapshot } from "../shared/protocol.ts";
+// Turns a scene into a picture. It only reads: drawing never changes the game.
+import { BIRDS, type PlayerView } from "../shared/protocol.ts";
 import {
   type Box,
   COTTAGE,
@@ -11,6 +11,13 @@ import {
   WALLS,
   WORLD,
 } from "../shared/world.ts";
+
+/** What is on the island in one frame. */
+export type Scene = {
+  players: PlayerView[];
+  /** The id of your own bird. */
+  you: string;
+};
 
 type Look = {
   body: string;
@@ -36,10 +43,10 @@ const LOOKS: Look[] = [
   { body: "#5b5f97", belly: "#b8b8ff", beak: "#22223b", beakLength: 10, neck: 0, width: 17 },
 ];
 
-// Which way each bird faces, worked out from how it moved between snapshots.
+// Which way each bird faces, worked out from how it moved between frames.
 const lastSeen = new Map<string, { x: number; facing: 1 | -1 }>();
 
-export function draw(canvas: HTMLCanvasElement, snapshot: Snapshot): void {
+export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
   const context = canvas.getContext("2d")!;
 
   // Match the canvas to the real pixels of the screen, or it looks blurry.
@@ -67,9 +74,9 @@ export function draw(canvas: HTMLCanvasElement, snapshot: Snapshot): void {
   drawIsland(context);
 
   // Things lower on the screen are closer to us, so draw them last.
-  const things = snapshot.players.map((player) => ({
+  const things = scene.players.map((player) => ({
     y: player.y,
-    draw: () => drawBird(context, player, player.id === snapshot.you),
+    draw: () => drawBird(context, player, player.id === scene.you),
   }));
   things.push({ y: LIGHTHOUSE.y, draw: () => drawLighthouse(context) });
   things.push({ y: COTTAGE.y, draw: () => drawHouse(context, COTTAGE, "#f4f1de", "#33658a") });
@@ -79,7 +86,7 @@ export function draw(canvas: HTMLCanvasElement, snapshot: Snapshot): void {
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
 
-  const present = new Set(snapshot.players.map((player) => player.id));
+  const present = new Set(scene.players.map((player) => player.id));
   for (const id of lastSeen.keys()) if (!present.has(id)) lastSeen.delete(id);
 }
 
@@ -178,7 +185,8 @@ function drawBird(context: CanvasRenderingContext2D, player: PlayerView, isYou: 
   const look = LOOKS[player.bird] ?? LOOKS[0]!;
   const before = lastSeen.get(player.id);
   let facing = before?.facing ?? 1;
-  if (before && player.x !== before.x) facing = player.x > before.x ? 1 : -1;
+  // Ignore tiny moves: rounding and corrections should not turn a bird around.
+  if (before && Math.abs(player.x - before.x) > 0.2) facing = player.x > before.x ? 1 : -1;
   lastSeen.set(player.id, { x: player.x, facing });
 
   // (0, 0) is now the ground between the bird's feet.
