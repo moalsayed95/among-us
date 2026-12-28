@@ -1,5 +1,6 @@
 // Every message that crosses the network, in one place.
 // Both sides import this file, so they cannot disagree about the format.
+import { EMERGENCIES, type Emergency, type EmergencyKind } from "./emergency.ts";
 import type { Job } from "./jobs.ts";
 import { MAX_TEXT } from "./meeting.ts";
 
@@ -20,13 +21,14 @@ export type Step = { number: number; keys: Keys };
 /**
  * Browser to server. "input" goes once per step, and a bird that stands still
  * sends nothing. "start" and "end" only count when they come from the host.
- * "work" says that the player holds the key, not that anything is finished, and
- * "strike" does not say whom.
+ * "work" says that the player holds the key, not that anything is finished.
+ * "strike" does not say whom, and "sabotage" does not say where.
  */
 export type ClientMessage =
   | ({ type: "input" } & Step)
   | { type: "work"; on: boolean }
   | { type: "strike" }
+  | { type: "sabotage"; kind: EmergencyKind }
   | { type: "report" }
   | { type: "ring" }
   | { type: "ready" }
@@ -60,8 +62,8 @@ export type PlayerView = {
 /** What stays behind when a bird is dragged under. */
 export type Lantern = { id: string; bird: number; x: number; y: number };
 
-/** How a match ended: the lamp is fed, the Wreckers are gone, or too few are left. */
-export type Outcome = { winner: Role; reason: "lamp" | "caught" | "outnumbered" };
+/** How a match ended: the lamp is fed, the Wreckers are gone, too few are left, or a ship is lost. */
+export type Outcome = { winner: Role; reason: "lamp" | "caught" | "outnumbered" | "ship" };
 
 /** Server to browser, 20 times a second: only what changes all the time. */
 export type Snapshot = {
@@ -69,6 +71,7 @@ export type Snapshot = {
   tick: number;
   /** The last of your steps that this snapshot includes. */
   lastStep: number;
+  /** You, and whoever your light reaches. A bird that is not here is only unseen. */
   players: PlayerView[];
 };
 
@@ -114,6 +117,11 @@ export type Status = {
   alive: boolean;
   /** The tick from which you can strike. Always null for a Keeper. */
   strikeReadyAt: number | null;
+  /** The tick from which Wreckers can set off an emergency. Always null for a Keeper. */
+  sabotageReadyAt: number | null;
+  /** What has gone wrong on the island. Everyone knows that, but nobody knows whose work it is. */
+  emergency: Emergency | null;
+  /** The dropped lanterns that your light reaches. */
   lanterns: Lantern[];
   /** The tick from which you can ring the bell, or null if you already did. */
   bellReadyAt: number | null;
@@ -122,8 +130,11 @@ export type Status = {
   outcome: (Outcome & { wreckers: string[] }) | null;
   /** Your own jobs. A Wrecker has a list too, to pretend with. */
   jobs: Job[];
-  /** The job you are working on, and the ticks between which that happens. */
-  work: { id: number; from: number; until: number } | null;
+  /**
+   * What you are working on, and the ticks between which that happens: a job by its
+   * id, or null for putting an emergency right.
+   */
+  work: { id: number | null; from: number; until: number } | null;
   /** How many jobs had fed the lamp when the tide last turned. */
   lamp: { done: number; total: number };
 };
@@ -192,6 +203,10 @@ export function parseClientMessage(text: string): ClientMessage | null {
       return typeof data.for === "string" || data.for === null
         ? { type: "vote", for: data.for }
         : null;
+    case "sabotage": {
+      const kind = EMERGENCIES.find((known) => known === data.kind);
+      return kind ? { type: "sabotage", kind } : null;
+    }
     case "say": {
       if (typeof data.text !== "string") return null;
       // Line breaks and other control characters could mess up the page.

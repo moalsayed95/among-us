@@ -8,6 +8,9 @@ export function outcomeOf(match: Match): Outcome | null {
   const living = livingIn(match);
   const wreckers = living.filter((player) => player.role === "wrecker").length;
   if (wreckers === 0) return { winner: "keeper", reason: "caught" };
+  if (match.emergency?.until && match.tick >= match.emergency.until) {
+    return { winner: "wrecker", reason: "ship" };
+  }
   // From here the Wreckers can no longer be voted off.
   if (wreckers >= living.length - wreckers) return { winner: "wrecker", reason: "outnumbered" };
   const { done, total } = countJobs(match);

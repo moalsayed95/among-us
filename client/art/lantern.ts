@@ -6,9 +6,9 @@ import { lantern as drawSmallLantern } from "./props.ts";
 
 const firstSeen = new Map<string, number>();
 
-/** Seconds since this lantern first showed up here. */
-export function ageOf({ id }: Lantern, time: number): number {
-  if (!firstSeen.has(id)) firstSeen.set(id, time);
+/** Seconds since this lantern fell, or a very long time if you did not see it fall. */
+export function ageOf({ id }: Lantern, time: number, sawItFall: boolean): number {
+  if (!firstSeen.has(id)) firstSeen.set(id, sawItFall ? time : -Infinity);
   return time - firstSeen.get(id)!;
 }
 

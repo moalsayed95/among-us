@@ -1,5 +1,6 @@
 // The action button and its key. It offers what the server would allow: both use
 // the same check, on the same positions. The server still has the last word.
+import { fixWithinReach } from "../shared/emergency.ts";
 import { JOBS, jobWithinReach, nextStep } from "../shared/jobs.ts";
 import { isAtBell, lanternWithinReach } from "../shared/meeting.ts";
 import { BIRDS, type ClientMessage, type Snapshot, type Status } from "../shared/protocol.ts";
@@ -70,24 +71,28 @@ export function showAction(status: Status, snapshot: Snapshot): void {
   const { work } = status;
   const roaming = you !== undefined && status.phase === "roaming";
   const lantern = roaming && status.alive && lanternWithinReach(you, status.lanterns);
+  // `work.id` is null while you put an emergency right.
+  const reachable = roaming && status.alive ? fixWithinReach(you, status.emergency) : -1;
+  const spot = !work || work.id === null ? status.emergency?.spots[reachable] : undefined;
   const job = work
     ? status.jobs.find((job) => job.id === work.id)
     : roaming && jobWithinReach(you, status.jobs);
+  const task = spot ?? (job && (nextStep(job) ?? { what: JOBS[job.id]!.name }));
   const bell =
-    roaming && status.alive && status.bellReadyAt !== null && tick >= status.bellReadyAt && isAtBell(you);
+    !status.emergency && roaming && status.alive && status.bellReadyAt !== null && tick >= status.bellReadyAt && isAtBell(you);
 
-  // A lantern matters more than a job, and a job more than the bell.
-  call = lantern ? "report" : !job && bell ? "ring" : null;
-  use.hidden = !job && !call;
-  use.classList.toggle("alarm", call === "report");
+  // A lantern matters more than an emergency, then come jobs, and then the bell.
+  call = lantern ? "report" : !task && bell ? "ring" : null;
+  use.hidden = !task && !call;
+  use.classList.toggle("alarm", call === "report" || spot !== undefined);
   if (lantern) setText(useText, `Call a meeting: the ${BIRDS[lantern.bird]}'s lantern`);
-  else if (!job) setText(useText, "Ring the storm bell");
-  if (!job || lantern) {
+  else if (!task) setText(useText, "Ring the storm bell");
+  if (!task || lantern) {
     fill.style.width = "0";
     return;
   }
 
-  setText(useText, `${work ? "" : "Hold: "}${nextStep(job)?.what ?? JOBS[job.id]!.name}`);
+  setText(useText, `${work ? "" : "Hold: "}${task.what}`);
   const part = work ? (tick - work.from) / (work.until - work.from) : 0;
   fill.style.width = `${Math.min(1, part) * 100}%`;
 }

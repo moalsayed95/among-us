@@ -1,6 +1,5 @@
 // Every sound is made here from tones and noise. There are no recordings.
-import { BELL } from "../shared/map.ts";
-import type { Snapshot, Status } from "../shared/protocol.ts";
+import type { PlayerView, Snapshot, Status } from "../shared/protocol.ts";
 import { tideAt } from "../shared/tide.ts";
 
 const button = document.querySelector<HTMLButtonElement>("#sound")!;
@@ -62,12 +61,19 @@ function bell(strokes: number): void {
   }
 }
 
-let before: { status: Status; tick: number } | null = null;
+/** A foghorn: two low, rough notes. */
+function horn(): void {
+  for (const [i, pitch] of [104, 78].entries()) {
+    for (const [ratio, loud] of [[1, 0.2], [2.01, 0.1], [3.02, 0.05]] as const) tone(pitch * ratio, 1.3, loud, i * 1.0, 0.97);
+  }
+}
+
+let before: { status: Status; tick: number; players: PlayerView[] } | null = null;
 
 /** Compare with a moment ago, and play what changed. */
 export function playSounds(status: Status, { tick, players }: Snapshot): void {
   const last = before;
-  before = { status, tick };
+  before = { status, tick, players };
   if (!last || last.status.phase === "lobby") return;
 
   if (tideAt(last.tick) !== tideAt(tick) && status.phase !== "lobby") water(2.6, 0.22, 260, 900);
@@ -81,17 +87,26 @@ export function playSounds(status: Status, { tick, players }: Snapshot): void {
   const voted = (s: Status) => s.meeting?.voted.length ?? 0;
   if (voted(status) > voted(last.status)) tone(520, 0.09, 0.2, 0, 0.6);
 
+  const began = status.emergency && !last.status.emergency ? status.emergency.kind : null;
+  if (began === "ship") horn();
+  if (began === "oil") {
+    water(1.4, 0.35, 500, 160);
+    [294, 247, 196].forEach((note, i) => tone(note, 0.5, 0.12, i * 0.16));
+  }
+  const fixed = (s: Status) => s.emergency?.spots.filter((spot) => spot.fixed).length ?? 0;
+  const isOver = last.status.emergency && !status.emergency && status.phase === "roaming";
+  if (isOver) [392, 523, 659].forEach((note, i) => tone(note, 0.5, 0.13, i * 0.11));
+  else if (fixed(status) > fixed(last.status)) tone(392, 0.4, 0.13);
+
   const steps = (s: Status) => s.jobs.reduce((sum, job) => sum + job.step, 0);
   if (steps(status) > steps(last.status)) {
     tone(523, 0.25, 0.12);
     tone(784, 0.4, 0.12, 0.11);
   }
 
-  // Only a splash you could also see. Otherwise a sound would tell too much.
-  const you = players.find((player) => player.id === status.you) ?? BELL;
-  for (const lantern of status.lanterns) {
-    const isNew = !last.status.lanterns.some(({ id }) => id === lantern.id);
-    const isNear = Math.abs(lantern.x - you.x) < 680 && Math.abs(lantern.y - you.y) < 380;
-    if (isNew && (isNear || lantern.id === status.you)) water(0.8, 0.5, 1400, 240);
+  // Only a splash you saw. A lantern that you find later fell in silence.
+  for (const { id } of status.lanterns) {
+    const isNew = !last.status.lanterns.some((lantern) => lantern.id === id);
+    if (isNew && last.players.some((player) => player.id === id)) water(0.8, 0.5, 1400, 240);
   }
 }

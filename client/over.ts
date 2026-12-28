@@ -14,6 +14,7 @@ const REASONS = {
   lamp: "Every job is done, and the lamp burns until morning.",
   caught: "Every Wrecker is gone.",
   outnumbered: "Too few Keepers are left to stop them.",
+  ship: "A ship followed the false lights onto the rocks.",
 } as const;
 
 let shown = "";

@@ -1,8 +1,10 @@
 // Jobs: who has which, who is working, and how far the lamp is.
+import { fixWithinReach } from "../shared/emergency.ts";
 import { JOBS, JOBS_EACH, isDone, jobWithinReach, nextStep } from "../shared/jobs.ts";
 import { TICKS_PER_SECOND } from "../shared/ticks.ts";
-import type { Match, Player } from "./match.ts";
+import type { Match, Player, Work } from "./match.ts";
 import type { Pick } from "./roles.ts";
+import { fixSpot } from "./sabotage.ts";
 
 /**
  * Everyone gets a list, Wreckers too. Theirs looks and works the same, so a
@@ -24,17 +26,28 @@ export function dealJobs(match: Match, pick: Pick): void {
  */
 export function startWork(match: Match, player: Player): boolean {
   if (match.phase !== "roaming" || player.work) return false;
-  const job = jobWithinReach(player, player.jobs);
-  if (!job) return false;
+  const found = workFor(match, player);
+  if (!found) return false;
   player.work = {
-    job,
+    on: found.on,
     from: match.tick,
-    until: match.tick + nextStep(job)!.seconds * TICKS_PER_SECOND,
+    until: match.tick + found.seconds * TICKS_PER_SECOND,
     // Steps that were sent before the key was pressed are still on their way
     // through the queue. They do not count as walking off.
     lastStepBefore: player.waiting.at(-1)?.number ?? player.lastStep,
   };
   return true;
+}
+
+/**
+ * An emergency comes before a job. Echoes cannot help with one: if a false light
+ * went out with nobody near it, the living would know that somebody is dead.
+ */
+function workFor(match: Match, player: Player): { on: Work; seconds: number } | null {
+  const spot = player.alive ? fixWithinReach(player, match.emergency) : -1;
+  if (spot !== -1) return { on: { spot }, seconds: match.emergency!.spots[spot]!.seconds };
+  const job = jobWithinReach(player, player.jobs);
+  return job ? { on: { job }, seconds: nextStep(job)!.seconds } : null;
 }
 
 export function stopWork(player: Player): void {
@@ -45,10 +58,14 @@ export function stopWork(player: Player): void {
 export function keepWorking(match: Match, player: Player): void {
   const { work } = player;
   if (!work) return;
-  if (player.lastStep > work.lastStepBefore) stopWork(player); // it walked off
+  const { on } = work;
+  const isTooLate = "spot" in on && (match.emergency?.spots[on.spot]?.fixed ?? true);
+  // It walked off, or another bird was faster.
+  if (player.lastStep > work.lastStepBefore || isTooLate) stopWork(player);
   else if (match.tick >= work.until) {
-    work.job.step += 1;
     stopWork(player);
+    if ("spot" in on) fixSpot(match, on.spot);
+    else on.job.step += 1;
   }
 }
 

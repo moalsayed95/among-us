@@ -9,6 +9,7 @@ An original multiplayer social deduction game set on a stormy lighthouse island,
 3. [Smooth movement](docs/03-smooth-movement/README.md)
 4. [Secret roles](docs/04-secret-roles/README.md)
 5. [The core loop](docs/05-core-loop/README.md)
+6. [Vision and sabotage](docs/06-vision-and-sabotage/README.md)
 
 Between chapters: [The new look](docs/new-look/README.md), [The screens](docs/look/README.md)
 

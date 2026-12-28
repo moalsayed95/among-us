@@ -1,5 +1,6 @@
 // How a practice bird thinks. It gets the same messages as a browser and nothing
 // more, so it cannot cheat. It even looks away from what a screen would not show.
+import { type Emergency, fixWithinReach } from "../shared/emergency.ts";
 import { JOBS, jobWithinReach, type Job, nextStep } from "../shared/jobs.ts";
 import { placeName, type Point } from "../shared/map.ts";
 import { lanternWithinReach } from "../shared/meeting.ts";
@@ -7,6 +8,7 @@ import {
   BIRDS,
   type ClientMessage,
   type Keys,
+  type Lantern,
   type PlayerView,
   type Said,
   type ServerMessage,
@@ -42,7 +44,11 @@ export class Brain {
   #checkAt = 0;
   #checked: Point = { x: 0, y: 0 };
   #workAsked = 0;
-  #knownLanterns = new Set<string>();
+  /** Lanterns this bird has seen. Out of its light they are no longer sent, so it has to remember. */
+  #knownLanterns = new Map<string, Lantern>();
+  #sabotageAt = 0;
+  /** The emergency this bird has made up its mind about, by the tick it began, and what it will do. */
+  #trouble = { from: 0, helps: false, goAt: 0 };
   #place = "Storm bell";
 
   // In a meeting
@@ -127,7 +133,7 @@ export class Brain {
 
     for (const lantern of status.lanterns) {
       if (this.#knownLanterns.has(lantern.id) || !canSee(me, lantern)) continue;
-      this.#knownLanterns.add(lantern.id);
+      this.#knownLanterns.set(lantern.id, lantern);
       // Whoever stands next to a fresh lantern had better explain that.
       for (const other of others) {
         const away = distance(other, lantern);
@@ -138,12 +144,45 @@ export class Brain {
     if (status.role === "wrecker") {
       const hunt = this.#hunt(me, status, others, tick);
       if (hunt) return hunt;
+      const idea = this.#scheme(status, tick);
+      if (idea) return idea;
     } else {
-      const lantern = status.lanterns.find(({ id }) => this.#knownLanterns.has(id));
+      const [lantern] = this.#knownLanterns.values();
       if (lanternWithinReach(me, status.lanterns)) return [{ type: "report" }];
       if (lantern) return [...this.#letGo(status), ...this.#walkTo(me, lantern)];
     }
-    return this.#work(me, status);
+    return (status.emergency && this.#help(me, status, status.emergency)) ?? this.#work(me, status);
+  }
+
+  /** Wait a little longer than necessary, then make some kind of trouble. */
+  #scheme({ sabotageReadyAt, emergency }: Status, tick: number): ClientMessage[] | null {
+    if (sabotageReadyAt === null || emergency || tick < sabotageReadyAt) {
+      this.#sabotageAt = 0;
+      return null;
+    }
+    if (this.#sabotageAt === 0) this.#sabotageAt = this.#soon(2, 30);
+    if (tick < this.#sabotageAt) return null;
+    this.#sabotageAt = 0;
+    return [{ type: "sabotage", kind: this.#random() < 0.5 ? "oil" : "ship" }];
+  }
+
+  /** Not everybody runs: some trust the others, and most Wreckers only watch. */
+  #help(me: PlayerView, status: Status, emergency: Emergency): ClientMessage[] | null {
+    const { tick } = this.#snapshot!;
+    if (this.#trouble.from !== emergency.from) {
+      const willing = status.role === "wrecker" ? 0.15 : emergency.kind === "ship" ? 0.85 : 0.5;
+      this.#trouble = { from: emergency.from, helps: this.#random() < willing, goAt: this.#soon(0.5, 3) };
+    }
+    if (!this.#trouble.helps || tick < this.#trouble.goAt) return null;
+    if (status.work?.id === null) return [];
+    if (status.work) return this.#letGo(status);
+    const [goal] = emergency.spots.filter(({ fixed }) => !fixed).sort((a, b) => distance(a, me) - distance(b, me));
+    if (!goal) return null;
+    this.#job = null;
+    if (fixWithinReach(me, emergency) === -1 || distance(me, goal) > 40) return this.#walkTo(me, goal);
+    if (tick - this.#workAsked < 15) return [];
+    this.#workAsked = tick;
+    return [{ type: "work", on: true }];
   }
 
   #hunt(me: PlayerView, status: Status, others: PlayerView[], tick: number): ClientMessage[] | null {

@@ -1,3 +1,5 @@
+import { isLit, lightReach } from "../shared/light.ts";
+import type { Point } from "../shared/map.ts";
 import type { MeetingView, PlayerView, Snapshot, Status } from "../shared/protocol.ts";
 import { hostOf, type Match, type Player } from "./match.ts";
 import type { Meeting } from "./meeting.ts";
@@ -7,16 +9,26 @@ import type { Meeting } from "./meeting.ts";
 // Each field is copied by name, so a secret in Player stays on the server until
 // somebody writes a line here that lets it out.
 
-/** The living cannot see Echoes. Echoes see everyone. */
-export function maySee(viewer: Player, other: Player): boolean {
+/** The living cannot see or hear Echoes. Echoes see and hear everyone. */
+export function mayNotice(viewer: Player, other: Player): boolean {
   return viewer === other || other.alive || !viewer.alive;
+}
+
+/**
+ * On the island, the living see only what their own lantern reaches. In the
+ * lobby and at a meeting everyone stands together, and an Echo needs no lantern.
+ */
+function reaches(viewer: Player, match: Match, spot: Point): boolean {
+  if (match.phase !== "roaming" || !viewer.alive) return true;
+  return isLit(viewer, spot, lightReach(viewer.role, match.emergency));
 }
 
 /** What changes all the time: who is where. Sent on every tick. */
 export function snapshotFor(viewer: Player, match: Match): Snapshot {
   const players: PlayerView[] = [];
   for (const player of match.players.values()) {
-    if (!maySee(viewer, player)) continue;
+    if (!mayNotice(viewer, player)) continue;
+    if (player !== viewer && !reaches(viewer, match, player)) continue;
     players.push({
       id: player.id,
       bird: player.bird,
@@ -55,12 +67,16 @@ export function statusFor(viewer: Player, match: Match): Status {
     fellowWreckers,
     alive: viewer.alive,
     strikeReadyAt: viewer.role === "wrecker" && viewer.alive ? viewer.strikeReadyAt : null,
-    lanterns: match.lanterns.map(({ id, bird, x, y }) => ({
-      id,
-      bird,
-      x: Math.round(x),
-      y: Math.round(y),
-    })),
+    sabotageReadyAt: viewer.role === "wrecker" && viewer.alive ? match.sabotageReadyAt : null,
+    emergency: match.emergency && {
+      kind: match.emergency.kind,
+      from: match.emergency.from,
+      until: match.emergency.until,
+      spots: match.emergency.spots.map(({ place, x, y, what, seconds, fixed }) => ({ place, x, y, what, seconds, fixed })),
+    },
+    lanterns: match.lanterns
+      .filter((lantern) => reaches(viewer, match, lantern))
+      .map(({ id, bird, x, y }) => ({ id, bird, x: Math.round(x), y: Math.round(y) })),
     bellReadyAt: viewer.hasRung ? null : match.bellReadyAt,
     meeting: meetingFor(match.meeting),
     outcome: match.outcome && {
@@ -69,7 +85,7 @@ export function statusFor(viewer: Player, match: Match): Status {
     },
     jobs: viewer.jobs.map(({ id, step }) => ({ id, step })),
     work: viewer.work && {
-      id: viewer.work.job.id,
+      id: "job" in viewer.work.on ? viewer.work.on.job.id : null,
       from: viewer.work.from,
       until: viewer.work.until,
     },

@@ -15,7 +15,7 @@ export const STRIKE_REACH = 95;
 export function strikeRest(players: number): number {
   const wreckers = wreckersFor(players);
   const keepersEach = (players - wreckers) / wreckers;
-  const seconds = 25 + 15 * Math.max(0, 4 - keepersEach);
+  const seconds = 28 + 22 * Math.max(0, 4 - keepersEach);
   return Math.round(seconds * TICKS_PER_SECOND);
 }
 
