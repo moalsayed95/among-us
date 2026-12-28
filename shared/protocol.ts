@@ -69,6 +69,7 @@ export type Snapshot = {
   tick: number;
   /** The last of your steps that this snapshot includes. */
   lastStep: number;
+  /** You, and whoever your light reaches. A bird that is not here is only unseen. */
   players: PlayerView[];
 };
 
@@ -114,6 +115,7 @@ export type Status = {
   alive: boolean;
   /** The tick from which you can strike. Always null for a Keeper. */
   strikeReadyAt: number | null;
+  /** The dropped lanterns that your light reaches. */
   lanterns: Lantern[];
   /** The tick from which you can ring the bell, or null if you already did. */
   bellReadyAt: number | null;

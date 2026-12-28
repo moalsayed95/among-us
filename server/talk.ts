@@ -2,7 +2,7 @@
 import type { Said } from "../shared/protocol.ts";
 import { TICKS_PER_SECOND } from "../shared/ticks.ts";
 import type { Match, Player } from "./match.ts";
-import { maySee } from "./view.ts";
+import { mayNotice } from "./view.ts";
 
 /** Returns the message to pass on, or null if this bird may not speak now. */
 export function say(match: Match, from: Player, text: string): Said | null {
@@ -13,5 +13,5 @@ export function say(match: Match, from: Player, text: string): Said | null {
   return { type: "said", from: from.id, text, ...(!from.alive && { echo: true }) };
 }
 
-/** The same rule as for seeing: nobody alive hears an Echo. */
-export const mayHear = maySee;
+/** Nobody alive hears an Echo. In a meeting everyone is close enough to hear the rest. */
+export const mayHear = mayNotice;
