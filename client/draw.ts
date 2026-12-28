@@ -288,7 +288,7 @@ function drawPlace(brush: Brush, name: string, view: View): void {
   brush.strokeStyle = "rgb(16 26 44 / 0.85)";
   brush.fillStyle = "#f4f1de";
   const x = view.left + view.width / 2;
-  const y = view.top + view.height - 26;
+  const y = view.top + 40;
   brush.strokeText(name, x, y);
   brush.fillText(name, x, y);
 }
