@@ -2,6 +2,8 @@
 import { type ClientMessage, isRoomCode, type Snapshot } from "../shared/protocol.ts";
 import { draw } from "./draw.ts";
 import { watchKeyboard } from "./keyboard.ts";
+import { delay } from "./lab.ts";
+import { delayed } from "./network.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const status = document.querySelector<HTMLElement>("#status")!;
@@ -13,21 +15,25 @@ const socket = new WebSocket(`${scheme}://${location.host}/ws?room=${room}`);
 
 let latest: Snapshot | null = null;
 
-socket.addEventListener("open", () => {
-  watchKeyboard((keys) => {
-    const message: ClientMessage = { type: "input", keys };
-    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
-  });
+// Both directions go through the lab's delay, which is zero in a normal game.
+const send = delayed(delay, (message: ClientMessage) => {
+  if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
 });
+const receive = delayed(delay, showSnapshot);
+
+socket.addEventListener("open", () => {
+  watchKeyboard((keys) => send({ type: "input", keys }));
+});
+socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as Snapshot));
 
 // Draw exactly what arrives, 20 times a second. It looks a little jerky, and
 // your own bird answers late. Chapter 3 fixes both.
-socket.addEventListener("message", (event) => {
-  latest = JSON.parse(event.data) as Snapshot;
+function showSnapshot(snapshot: Snapshot): void {
+  latest = snapshot;
   const count = latest.players.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
   draw(canvas, latest);
-});
+}
 
 socket.addEventListener("close", (event) => {
   setStatus(`${event.reason || "Connection lost"}. Reload the page to try again.`);
