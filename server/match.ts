@@ -1,15 +1,24 @@
 // The true state of one match, and the only code that changes it.
 // Nothing here knows about sockets, so tests can play a match without a network.
+import { randomInt } from "node:crypto";
+import type { Job } from "../shared/jobs.ts";
 import {
   BIRDS,
+  type Lantern,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  type Outcome,
   type Phase,
   type Role,
   type Step,
 } from "../shared/protocol.ts";
-import { move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
-import { dealRoles } from "./roles.ts";
+import { type Tide, tideAt } from "../shared/tide.ts";
+import { ashore, move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
+import { dealJobs, keepWorking, readLamp } from "./jobs.ts";
+import { countVotes, leaveMeeting, type Meeting, restBell, startVoting } from "./meeting.ts";
+import { dealRoles, type Pick } from "./roles.ts";
+import { restWreckers } from "./strike.ts";
+import { endIfWon } from "./winning.ts";
 
 /** How long everyone stands still to read their role. */
 export const DEALING_TICKS = 5 * TICKS_PER_SECOND;
@@ -31,6 +40,18 @@ export type Player = {
   y: number;
   /** Private: the secret this whole game is about. Null in the lobby. */
   role: Role | null;
+  /** False once this bird is an Echo. */
+  alive: boolean;
+  /** Private: the tick from which a Wrecker can strike. */
+  strikeReadyAt: number;
+  /** Everyone may ring the bell once. */
+  hasRung: boolean;
+  /** This player cannot speak again before this tick. */
+  quietUntil: number;
+  /** Private: this player's list. */
+  jobs: Job[];
+  /** What the player is busy with, or null. The ticks are when it began and ends. */
+  work: { job: Job; from: number; until: number; lastStepBefore: number } | null;
   /** Private: steps we have not done yet, which tell where this player will go. */
   waiting: Step[];
   /** The number of the last step we did. */
@@ -46,11 +67,45 @@ export type Match = {
   phaseEndsAt: number | null;
   nextId: number;
   players: Map<string, Player>;
+  /** How many players got a role when this match began. */
+  dealtTo: number;
+  /** Where birds were dragged under since the last meeting. */
+  lanterns: Lantern[];
+  /** Who was missing at the last roll call. */
+  missing: Set<string>;
+  bellReadyAt: number;
+  meeting: Meeting | null;
+  outcome: Outcome | null;
+  /** What everyone knows about the lamp: the count when the tide last turned. */
+  lamp: { done: number; total: number };
 };
 
 export function createMatch(): Match {
-  return { tick: 0, phase: "lobby", phaseEndsAt: null, nextId: 1, players: new Map() };
+  return {
+    tick: 0,
+    phase: "lobby",
+    phaseEndsAt: null,
+    nextId: 1,
+    players: new Map(),
+    dealtTo: 0,
+    lanterns: [],
+    missing: new Set(),
+    bellReadyAt: 0,
+    meeting: null,
+    outcome: null,
+    lamp: { done: 0, total: 0 },
+  };
 }
+
+/** Everything a match adds to a player, as it is before the match. */
+const NEWCOMER = {
+  role: null,
+  alive: true,
+  strikeReadyAt: 0,
+  hasRung: false,
+  quietUntil: 0,
+  work: null,
+};
 
 /** Whoever has been here longest. When the host leaves, the next one takes over. */
 export function hostOf(match: Match): Player | undefined {
@@ -58,25 +113,34 @@ export function hostOf(match: Match): Player | undefined {
 }
 
 /** Only the host, only from the lobby, and only with enough birds. */
-export function startMatch(match: Match, by: Player): boolean {
+export function startMatch(match: Match, by: Player, pick: Pick = randomInt): boolean {
   if (by !== hostOf(match) || match.phase !== "lobby") return false;
   if (match.players.size < MIN_PLAYERS) return false;
 
   match.phase = "dealing";
+  match.dealtTo = match.players.size;
   match.phaseEndsAt = match.tick + DEALING_TICKS;
   for (const player of match.players.values()) {
     Object.assign(player, startingPlace(player.bird, MAX_PLAYERS));
   }
-  dealRoles(match);
+  dealRoles(match, pick);
+  dealJobs(match, pick);
+  readLamp(match);
   return true;
 }
 
-/** Back to the lobby. Chapter 5 adds winning and losing, which come before this. */
+/** Back to the lobby, to play again or to stop a match halfway. */
 export function endMatch(match: Match, by: Player): boolean {
   if (by !== hostOf(match) || match.phase === "lobby") return false;
   match.phase = "lobby";
   match.phaseEndsAt = null;
-  for (const player of match.players.values()) player.role = null;
+  for (const player of match.players.values()) {
+    Object.assign(player, NEWCOMER, { jobs: [] });
+  }
+  match.lanterns = [];
+  match.missing.clear();
+  match.meeting = null;
+  match.outcome = null;
   return true;
 }
 
@@ -90,13 +154,20 @@ export function addPlayer(match: Match): Player | null {
     id: `p${match.nextId++}`,
     bird,
     ...startingPlace(bird, MAX_PLAYERS),
-    role: null,
+    ...NEWCOMER,
+    jobs: [],
     waiting: [],
     lastStep: 0,
     allowance: 0,
   };
   match.players.set(player.id, player);
   return player;
+}
+
+/** Someone closed the page. The match goes on without them. */
+export function removePlayer(match: Match, player: Player): void {
+  match.players.delete(player.id);
+  leaveMeeting(match, player.id);
 }
 
 /** Put a step in the queue. The next tick does the walking. */
@@ -107,22 +178,49 @@ export function addStep(player: Player, step: Step): void {
   if (player.waiting.length > MAX_SAVED_STEPS) player.waiting.shift();
 }
 
+/** What happens when the time of a phase is up. */
+function nextPhase(match: Match): void {
+  switch (match.phase) {
+    case "meeting":
+      return startVoting(match);
+    case "voting":
+      return countVotes(match);
+    case "dealing":
+    case "verdict":
+      return startRound(match);
+  }
+}
+
+/** Everyone may walk, work and strike. */
+export function startRound(match: Match): void {
+  match.phase = "roaming";
+  match.phaseEndsAt = null;
+  match.meeting = null;
+  restWreckers(match);
+  restBell(match);
+}
+
 /** Advance the match by one tick: 1/20 of a second. */
 export function advance(match: Match): void {
   match.tick += 1;
-  if (match.phase === "dealing" && match.tick >= match.phaseEndsAt!) {
-    match.phase = "roaming";
-    match.phaseEndsAt = null;
-  }
+  if (match.phaseEndsAt !== null && match.tick >= match.phaseEndsAt) nextPhase(match);
+  const tide = tideAt(match.tick);
+  const turned = tide !== tideAt(match.tick - 1);
   for (const player of match.players.values()) {
-    if (match.phase === "dealing") {
+    if (turned) Object.assign(player, ashore(player, tide));
+    if (match.phase !== "lobby" && match.phase !== "roaming") {
       standStill(player);
       continue;
     }
     player.allowance = Math.min(player.allowance + CLOCK_SLACK, MAX_SAVED_STEPS);
-    walk(player);
-    if (player.waiting.length > COMFORTABLE_QUEUE) walk(player);
+    walk(player, tide);
+    if (player.waiting.length > COMFORTABLE_QUEUE) walk(player, tide);
+    keepWorking(match, player);
   }
+  if (match.phase === "roaming") endIfWon(match);
+  if (!turned) return;
+  for (const lantern of match.lanterns) Object.assign(lantern, ashore(lantern, tide));
+  if (match.phase !== "lobby") readLamp(match);
 }
 
 /** Count the waiting steps as done, without doing them. */
@@ -133,11 +231,11 @@ function standStill(player: Player): void {
 }
 
 /** Do one waiting step, if there is one and the player has the time for it. */
-function walk(player: Player): void {
+function walk(player: Player, tide: Tide): void {
   if (player.allowance < 1) return;
   const step = player.waiting.shift();
   if (!step) return;
-  const { x, y } = move(player, step.keys, STEP_SECONDS);
+  const { x, y } = move(player, step.keys, STEP_SECONDS, tide);
   player.x = x;
   player.y = y;
   player.lastStep = step.number;

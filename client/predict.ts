@@ -1,6 +1,7 @@
 // Your own bird. The browser walks it at once, in the same steps and with the
 // same `move` as the server. When the server disagrees, the server wins.
 import type { Keys, Step } from "../shared/protocol.ts";
+import type { Tide } from "../shared/tide.ts";
 import { move, type Point, STEP_SECONDS } from "../shared/world.ts";
 
 // A small correction is blended in over about this long, so that it is hard to
@@ -32,7 +33,7 @@ export class OwnBird {
    *
    * A standing bird starts its first step at once. There is no clock to wait for.
    */
-  advance(seconds: number, keys: Keys): Step[] {
+  advance(seconds: number, keys: Keys, tide: Tide): Step[] {
     const begun: Step[] = [];
     // A hidden tab stops drawing. Do not walk all that time when it returns.
     let left = Math.min(seconds, 0.25);
@@ -54,7 +55,7 @@ export class OwnBird {
       if (!keys.up && !keys.down && !keys.left && !keys.right) return begun;
       this.#intoStep = 0;
       this.#from = this.#to;
-      this.#to = move(this.#from, keys, STEP_SECONDS);
+      this.#to = move(this.#from, keys, STEP_SECONDS, tide);
       const step = { number: ++this.#lastNumber, keys };
       this.#unconfirmed.push(step);
       begun.push(step);
@@ -65,10 +66,12 @@ export class OwnBird {
    * The server says where the bird was after step `lastStep`. That is old news:
    * we have taken more steps since. Start from its answer and redo those.
    */
-  correct(server: Point, lastStep: number): void {
+  correct(server: Point, lastStep: number, tide: Tide): void {
     this.#unconfirmed = this.#unconfirmed.filter((step) => step.number > lastStep);
     let position: Point = { x: server.x, y: server.y };
-    for (const step of this.#unconfirmed) position = move(position, step.keys, STEP_SECONDS);
+    for (const step of this.#unconfirmed) {
+      position = move(position, step.keys, STEP_SECONDS, tide);
+    }
 
     const shift = { x: position.x - this.#to.x, y: position.y - this.#to.y };
     this.#from = { x: this.#from.x + shift.x, y: this.#from.y + shift.y };

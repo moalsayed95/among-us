@@ -3,8 +3,9 @@
 import { OtherBirds } from "../client/interpolate.ts";
 import { OwnBird } from "../client/predict.ts";
 import { addPlayer, addStep, advance, createMatch, type Player } from "../server/match.ts";
-import { viewFor } from "../server/view.ts";
+import { snapshotFor } from "../server/view.ts";
 import type { Keys, PlayerView, Snapshot, Step } from "../shared/protocol.ts";
+import { tideAt } from "../shared/tide.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
 
 export type Options = {
@@ -70,7 +71,7 @@ export function simulate(options: Options): Frame[] {
     walkerLatest = snapshot;
     const mine = find(snapshot, walker);
     ownBird ??= new OwnBird(mine);
-    ownBird.correct(mine, snapshot.lastStep);
+    ownBird.correct(mine, snapshot.lastStep, tideAt(snapshot.tick));
   });
   const toWatcher = wire<Snapshot>((snapshot, ms) => {
     watcherLatest = snapshot;
@@ -88,8 +89,8 @@ export function simulate(options: Options): Frame[] {
         shoved = true;
       }
       advance(match);
-      toWalker.send(viewFor(walker, match), nextTick);
-      toWatcher.send(viewFor(watcher, match), nextTick);
+      toWalker.send(snapshotFor(walker, match), nextTick);
+      toWatcher.send(snapshotFor(watcher, match), nextTick);
       nextTick += STEP_SECONDS * 1000;
     }
     toWalker.deliverUntil(ms);
@@ -97,7 +98,7 @@ export function simulate(options: Options): Frame[] {
     if (!ownBird || !walkerLatest || !watcherLatest) continue;
 
     const bird = ownBird as OwnBird;
-    for (const step of bird.advance(FRAME_MS / 1000, options.keysAt(ms))) steps.send(step, ms);
+    for (const step of bird.advance(FRAME_MS / 1000, options.keysAt(ms), tideAt(match.tick))) steps.send(step, ms);
     const ownRaw = find(walkerLatest, walker);
     frames.push({
       ms,

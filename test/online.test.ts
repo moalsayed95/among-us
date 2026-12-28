@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { after, before, test } from "node:test";
 import { WebSocket } from "ws";
 import { createGameServer } from "../server/server.ts";
-import { CLOSE, MAX_PLAYERS, MIN_PLAYERS, type Snapshot } from "../shared/protocol.ts";
+import { CLOSE, MAX_PLAYERS, MIN_PLAYERS, type ServerMessage, type Snapshot, type Status } from "../shared/protocol.ts";
 
 const server = createGameServer();
 const open = new Set<WebSocket>();
@@ -26,15 +26,25 @@ after(() => {
 function join(room: string): WebSocket {
   const socket = new WebSocket(`${address}?room=${room}`);
   open.add(socket);
+  socket.on("message", (data) => {
+    const message = JSON.parse(String(data)) as ServerMessage;
+    if (message.type === "status") statuses.set(socket, message);
+  });
   return socket;
 }
 
+/** What a browser knows: the latest status together with the latest snapshot. */
+type Known = Omit<Status, "type"> & Omit<Snapshot, "type">;
+const statuses = new WeakMap<WebSocket, Status>();
+
 /** Wait for the first snapshot that matches. */
-function snapshotWhere(socket: WebSocket, matches: (s: Snapshot) => boolean): Promise<Snapshot> {
+function snapshotWhere(socket: WebSocket, matches: (s: Known) => boolean): Promise<Known> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("No matching snapshot in 3 s")), 3000);
     const listen = (data: unknown) => {
-      const snapshot = JSON.parse(String(data)) as Snapshot;
+      const message = JSON.parse(String(data)) as ServerMessage;
+      if (message.type !== "snapshot") return;
+      const snapshot = { ...statuses.get(socket)!, ...message };
       if (!matches(snapshot)) return;
       clearTimeout(timer);
       socket.off("message", listen);

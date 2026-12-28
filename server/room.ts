@@ -1,27 +1,23 @@
 // One room: a match, the sockets of the people in it, and the clock that runs it.
 import type { WebSocket } from "ws";
-import { CLOSE, parseClientMessage } from "../shared/protocol.ts";
+import { CLOSE, parseClientMessage, type Said } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
-import {
-  addPlayer,
-  addStep,
-  advance,
-  createMatch,
-  endMatch,
-  type Player,
-  startMatch,
-} from "./match.ts";
-import { viewFor } from "./view.ts";
+import { act } from "./act.ts";
+import { addPlayer, advance, createMatch, type Player, removePlayer } from "./match.ts";
+import { mayHear } from "./talk.ts";
+import { Post } from "./view.ts";
 
-// If a browser falls this far behind, skip its snapshots instead of queueing
-// them. The next one it receives is complete anyway.
+// If a browser falls this far behind, skip its messages instead of queueing
+// them. The next ones it receives are complete anyway.
 const MAX_WAITING_BYTES = 64 * 1024;
 
 const TICK_MS = STEP_SECONDS * 1000;
 
+type Line = { socket: WebSocket; post: Post };
+
 export class Room {
   #match = createMatch();
-  #sockets = new Map<Player, WebSocket>();
+  #lines = new Map<Player, Line>();
   #timer: NodeJS.Timeout | undefined;
   #nextTick = performance.now();
   #onEmpty: () => void;
@@ -41,24 +37,30 @@ export class Room {
       socket.close(CLOSE.roomFull, "This room is full");
       return;
     }
-    this.#sockets.set(player, socket);
+    this.#lines.set(player, { socket, post: new Post() });
 
     socket.on("message", (data) => {
       const message = parseClientMessage(data.toString());
-      if (!message) return;
-      if (message.type === "input") addStep(player, { number: message.number, keys: message.keys });
-      if (message.type === "start") startMatch(this.#match, player);
-      if (message.type === "end") endMatch(this.#match, player);
+      const said = message && act(this.#match, player, message);
+      if (said) this.#pass(said, player);
     });
 
     socket.on("close", () => {
-      this.#match.players.delete(player.id);
-      this.#sockets.delete(player);
-      if (this.#sockets.size === 0) {
+      removePlayer(this.#match, player);
+      this.#lines.delete(player);
+      if (this.#lines.size === 0) {
         clearTimeout(this.#timer);
         this.#onEmpty();
       }
     });
+  }
+
+  /** Speech goes out at once, to everyone who may hear it. */
+  #pass(said: Said, from: Player): void {
+    const text = JSON.stringify(said);
+    for (const [listener, { socket }] of this.#lines) {
+      if (mayHear(listener, from)) socket.send(text);
+    }
   }
 
   // Each setInterval call is a little late, and the lateness adds up. Browsers
@@ -75,9 +77,9 @@ export class Room {
   #tick(): void {
     this.#waitForNextTick();
     advance(this.#match);
-    for (const [player, socket] of this.#sockets) {
+    for (const [player, { socket, post }] of this.#lines) {
       if (socket.bufferedAmount > MAX_WAITING_BYTES) continue;
-      socket.send(JSON.stringify(viewFor(player, this.#match)));
+      for (const message of post.next(player, this.#match)) socket.send(message);
     }
   }
 }

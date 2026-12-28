@@ -11,7 +11,7 @@ const oneStep = WALK_SPEED * STEP_SECONDS;
 function setUp() {
   const match = createMatch();
   const player = addPlayer(match)!;
-  Object.assign(player, { x: 400, y: 660 });
+  Object.assign(player, { x: 1300, y: 1570 });
   return { match, player };
 }
 
@@ -26,7 +26,7 @@ test("one step per tick, and the server says which step it did", () => {
     advance(match);
     assert.equal(player.lastStep, number);
   }
-  assert.ok(Math.abs(player.x - (400 + 5 * oneStep)) < 0.001);
+  assert.ok(Math.abs(player.x - (1300 + 5 * oneStep)) < 0.001);
 });
 
 test("steps that arrive late and together are all done", () => {
@@ -35,7 +35,7 @@ test("steps that arrive late and together are all done", () => {
   sendSteps(player, 1, 6);
   for (let i = 0; i < 6; i++) advance(match);
   assert.equal(player.lastStep, 6);
-  assert.ok(Math.abs(player.x - (400 + 6 * oneStep)) < 0.001);
+  assert.ok(Math.abs(player.x - (1300 + 6 * oneStep)) < 0.001);
 });
 
 test("sending steps ten times too fast gains almost nothing", () => {
@@ -60,5 +60,5 @@ test("a repeated or old step is ignored", () => {
   sendSteps(player, 5, 1);
   sendSteps(player, 3, 1);
   for (let i = 0; i < 5; i++) advance(match);
-  assert.ok(Math.abs(player.x - (400 + oneStep)) < 0.001);
+  assert.ok(Math.abs(player.x - (1300 + oneStep)) < 0.001);
 });

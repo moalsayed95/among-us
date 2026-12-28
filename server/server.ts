@@ -42,7 +42,7 @@ export function createGameServer(): Server {
     }
   });
 
-  // Our largest real message is under 100 bytes, so refuse anything big.
+  // Our largest real message is a line of text of 140 letters, so refuse anything big.
   const sockets = new WebSocketServer({ server: http, path: "/ws", maxPayload: 1024 });
 
   sockets.on("connection", (socket, request) => {

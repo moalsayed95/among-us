@@ -7,29 +7,41 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addPlayer, addStep, advance, createMatch, startMatch } from "../server/match.ts";
-import { viewFor } from "../server/view.ts";
-import type { Snapshot } from "../shared/protocol.ts";
+import { startWork } from "../server/jobs.ts";
+import { nextStep } from "../shared/jobs.ts";
+import { TIDE_TICKS } from "../shared/tide.ts";
+import { Post } from "../server/view.ts";
+import type { ServerMessage, Status } from "../shared/protocol.ts";
 
 const PLAYERS = 8;
-const TICKS = 600; // 30 seconds, including the deal
+const TICKS = TIDE_TICKS - 1; // until the lamp is read for the first time
 
 /** Play a match with these Wreckers. Returns every message each player got. */
-function play(wreckers: number[]): string[][] {
+function play(wreckers: number[], ticks = TICKS): string[][] {
   const match = createMatch();
   const players = Array.from({ length: PLAYERS }, () => addPlayer(match)!);
-  startMatch(match, players[0]!);
+  let seed = 7; // the same jobs and the same walks in every match
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  startMatch(match, players[0]!, (limit) => Math.floor(random() * limit));
   players.forEach((player, i) => (player.role = wreckers.includes(i) ? "wrecker" : "keeper"));
 
-  let seed = 7; // the same walks in every match
-  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const received: string[][] = players.map(() => []);
-  for (let number = 1; number <= TICKS; number++) {
-    for (const player of players) {
+  const posts = players.map(() => new Post());
+  for (let number = 1; number <= ticks; number++) {
+    for (const [i, player] of players.entries()) {
+      // Now and then everybody does a job, or pretends to.
+      const job = player.jobs.find((job) => nextStep(job));
+      if (match.phase === "roaming" && job && (number + i * 37) % 300 === 0) {
+        const { x, y } = nextStep(job)!;
+        Object.assign(player, { x, y });
+        startWork(match, player);
+      }
+      if (player.work) continue;
       const keys = { up: random() < 0.4, down: random() < 0.4, left: random() < 0.4, right: random() < 0.4 };
       addStep(player, { number, keys });
     }
     advance(match);
-    players.forEach((player, i) => received[i]!.push(JSON.stringify(viewFor(player, match))));
+    players.forEach((player, i) => received[i]!.push(...posts[i]!.next(player, match)));
   }
   return received;
 }
@@ -46,11 +58,20 @@ test("a Keeper receives the same bytes whoever the Wreckers are", () => {
 
 test("a Wrecker knows the other Wrecker, and a Keeper knows only their own role", () => {
   const received = play([2, 5]);
-  const last = received.map((messages) => JSON.parse(messages.at(-1)!) as Snapshot);
-  const ids = last.map((snapshot) => snapshot.you);
-  last.forEach((snapshot, i) => {
-    const isWrecker = i === 2 || i === 5;
-    assert.equal(snapshot.role, isWrecker ? "wrecker" : "keeper");
-    assert.deepEqual(snapshot.fellowWreckers, isWrecker ? [ids[i === 2 ? 5 : 2]] : []);
+  const last = received.map((messages) => {
+    const parsed = messages.map((text) => JSON.parse(text) as ServerMessage);
+    return parsed.findLast((message): message is Status => message.type === "status")!;
   });
+  const ids = last.map((status) => status.you);
+  last.forEach((status, i) => {
+    const isWrecker = i === 2 || i === 5;
+    assert.equal(status.role, isWrecker ? "wrecker" : "keeper");
+    assert.deepEqual(status.fellowWreckers, isWrecker ? [ids[i === 2 ? 5 : 2]] : []);
+  });
+});
+
+test("when the tide turns, the lamp is the only thing that depends on the roles", () => {
+  const [a, b] = [play([1, 2], TIDE_TICKS + 20)[0]!, play([3, 4], TIDE_TICKS + 20)[0]!];
+  const withoutLamp = (text: string) => text.replace(/"lamp":\{[^}]*\}/, "");
+  assert.deepEqual(a.map(withoutLamp), b.map(withoutLamp));
 });

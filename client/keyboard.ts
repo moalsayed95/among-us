@@ -13,6 +13,11 @@ const DIRECTIONS: Record<string, keyof Keys> = {
   ArrowRight: "right",
 };
 
+/** True while the player types a message, so that "w" is a letter and not a step. */
+export function isTyping(event: KeyboardEvent): boolean {
+  return event.target instanceof HTMLInputElement && event.target.type === "text";
+}
+
 /** Calls `onChange` whenever the set of held directions changes. */
 export function watchKeyboard(onChange: (keys: Keys) => void): void {
   const held = new Set<string>();
@@ -31,6 +36,7 @@ export function watchKeyboard(onChange: (keys: Keys) => void): void {
 
   window.addEventListener("keydown", (event) => {
     if (!DIRECTIONS[event.code] || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isTyping(event)) return;
     event.preventDefault();
     held.add(event.code);
     update();
