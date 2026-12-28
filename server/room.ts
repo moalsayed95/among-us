@@ -112,7 +112,7 @@ export class Room {
     const now = performance.now();
     // After a long pause, such as a sleeping laptop, start again from here.
     if (now - this.#nextTick > 1000) this.#nextTick = now;
-    this.#timer = setTimeout(() => this.#tick(), this.#nextTick - now);
+    this.#timer = setTimeout(() => this.#tick(), Math.max(0, this.#nextTick - now));
   }
 
   #tick(): void {

@@ -1,6 +1,7 @@
 // How many full rooms can one server process carry? `npm run load` keeps adding
 // rooms of ten birds, all in a match and all walking, until the server falls behind.
-// With `npm run load -- 3` they sail through the harbour to three servers.
+// With `npm run load -- 3` they sail through the harbour to three servers. With
+// `npm run load -- 3 direct` they connect straight to those servers.
 //
 // The players run in processes of their own. Otherwise they would take time away
 // from the server, and we would measure our measuring.
@@ -17,38 +18,40 @@ import { STEP_SECONDS } from "../shared/ticks.ts";
 const TICK_MS = STEP_SECONDS * 1000;
 /** An overloaded server does not break. Its ticks come late, and the night goes slower. */
 const SLOWEST = 0.98;
-const LEVELS = [25, 50, 75, 100, 150, 200, 300, 400, 600];
+const LEVELS = [50, 75, 100, 150, 200, 300, 400, 600, 800, 1000];
 const DEALING_MS = 6500; // joining, and then five seconds of reading your role
 const MEASURE_MS = 5000;
-const PLAYER_PROCESSES = 2;
+const PLAYER_PROCESSES = Math.max(2, Math.floor(cpus().length / 3));
 
 type FromServer = { cpu: number; memory: number };
+/** Where to connect: the front, or the servers behind it. */
+type Ports = { front: number; docks: number[] };
 /** `gaps` are the times between two snapshots, in milliseconds. */
-type FromPlayers = { gaps: number[]; bytes: number };
+type FromPlayers = { gaps: number[]; bytes: number; cpu: number };
 
 if (process.argv[2] === "server") await runServer(Number(process.argv[3]));
-else if (process.argv[2] === "players") runPlayers(process.argv[3]!);
-else await measure(Number(process.argv[2] ?? 1));
+else if (process.argv[2] === "players") runPlayers();
+else await measure(Number(process.argv[2] ?? 1), process.argv[3] === "direct");
 
-async function measure(servers: number): Promise<void> {
+async function measure(servers: number, isDirect: boolean): Promise<void> {
   const server = child("server", String(servers));
-  const [port] = (await once(server, "message")) as [number];
-  const players = Array.from({ length: PLAYER_PROCESSES }, () =>
-    child("players", `ws://localhost:${port}/ws`),
-  );
-  console.log(`${cpus()[0]?.model.trim()}, Node ${process.version}. ${servers === 1 ? "One server" : `${servers} servers behind a harbour`}.\n`);
-  // Behind a harbour, this is the harbour alone.
+  const [ports] = (await once(server, "message")) as [Ports];
+  const targets = isDirect && servers > 1 ? ports.docks : [ports.front];
+  const players = Array.from({ length: PLAYER_PROCESSES }, () => child("players"));
+  console.log(`${cpus()[0]?.model.trim()}, Node ${process.version}. ${servers === 1 ? "One server" : isDirect ? `${servers} servers, without the harbour in between` : `${servers} servers behind a harbour`}.\n`);
+  if (servers > 1) console.log("Processor and memory are those of the harbour alone.\n");
   console.log("rooms  players  processor  memory   to each player  99% of gaps under  game speed");
 
   let rooms = 0;
   for (const level of LEVELS) {
-    for (; rooms < level; rooms++) players[rooms % players.length]!.send({ room: `L${1000 + rooms}` });
+    for (; rooms < level; rooms++) players[rooms % players.length]!.send({ url: `ws://localhost:${targets[rooms % targets.length]}/ws?room=L${1000 + rooms}` });
     await pause(DEALING_MS);
     await Promise.all([server, ...players].map((one) => ask(one, "start")));
     await pause(MEASURE_MS);
     const { cpu, memory } = (await ask(server, "stop")) as FromServer;
     const seen = (await Promise.all(players.map((one) => ask(one, "stop")))) as FromPlayers[];
 
+    const busiest = Math.max(...seen.map((one) => one.cpu));
     const gaps = seen.flatMap((one) => one.gaps).sort((a, b) => a - b);
     const gap = gaps[Math.floor(gaps.length * 0.99)] ?? Infinity;
     const speed = gaps.length / (level * MAX_PLAYERS) / (MEASURE_MS / TICK_MS);
@@ -63,6 +66,7 @@ async function measure(servers: number): Promise<void> {
         `${Math.round(gap)} ms`.padStart(18),
         `${(speed * 100).toFixed(1)}%`.padStart(11),
         speed < SLOWEST ? " too slow" : "",
+        busiest > 0.9 ? ` (our players are at ${Math.round(busiest * 100)}%, so this may be their fault)` : "",
       ].join(" "),
     );
     if (speed < SLOWEST) break;
@@ -89,7 +93,8 @@ async function runServer(servers: number): Promise<void> {
   const harbour = servers > 1 ? createHarbour(servers) : null;
   await harbour?.ready();
   const server = (harbour?.server ?? createGameServer(Infinity)).listen(0, () => {
-    process.send!((server.address() as AddressInfo).port);
+    const front = (server.address() as AddressInfo).port;
+    process.send!({ front, docks: harbour?.docks.map(({ port }) => port!) ?? [] } satisfies Ports);
   });
   let cpu = process.cpuUsage();
   let since = performance.now();
@@ -105,17 +110,23 @@ async function runServer(servers: number): Promise<void> {
 }
 
 /** Birds that only walk. They need so little that they never slow themselves down. */
-function runPlayers(address: string): void {
+function runPlayers(): void {
   let isMeasuring = false;
-  let seen: FromPlayers = { gaps: [], bytes: 0 };
-  process.on("message", (question: "start" | "stop" | { room: string }) => {
+  let seen: FromPlayers = { gaps: [], bytes: 0, cpu: 0 };
+  let cpu = process.cpuUsage();
+  let since = performance.now();
+  process.on("message", (question: "start" | "stop" | { url: string }) => {
     if (typeof question === "object") {
-      for (let i = 0; i < MAX_PLAYERS; i++) addWalker(`${address}?room=${question.room}`);
+      for (let i = 0; i < MAX_PLAYERS; i++) addWalker(question.url);
       return;
     }
+    const { user, system } = process.cpuUsage(cpu);
+    seen.cpu = (user + system) / 1000 / (performance.now() - since);
     process.send!(seen);
+    cpu = process.cpuUsage();
+    since = performance.now();
     isMeasuring = question === "start";
-    seen = { gaps: [], bytes: 0 };
+    seen = { gaps: [], bytes: 0, cpu: 0 };
   });
 
   function addWalker(url: string): void {
