@@ -8,6 +8,8 @@ An original multiplayer social deduction game set on a stormy lighthouse island,
 2. [Two players moving online](docs/02-two-players-online/README.md)
 3. [Smooth movement](docs/03-smooth-movement/README.md)
 
+Between chapters: [The new look](docs/new-look/README.md)
+
 ## Run it
 
 ```sh
