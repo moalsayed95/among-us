@@ -19,6 +19,8 @@ export type Scene = {
   you: string;
   /** For the lab: where the server last said your bird was. */
   ghost?: PlayerView;
+  /** The ids of the other Wreckers, if you are one. Only their label changes. */
+  fellowWreckers?: string[];
 };
 
 type Look = {
@@ -88,7 +90,10 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
   // Things lower on the screen are closer to us, so draw them last.
   const things = scene.players.map((player) => ({
     y: player.y,
-    draw: () => drawBird(context, player, player.id === scene.you),
+    draw: () => {
+      const isFellow = scene.fellowWreckers?.includes(player.id) ?? false;
+      drawBird(context, player, player.id === scene.you, isFellow);
+    },
   }));
   things.push({ y: LIGHTHOUSE.y, draw: () => drawLighthouse(context) });
   things.push({ y: COTTAGE.y, draw: () => drawHouse(context, COTTAGE, "#f4f1de", "#33658a") });
@@ -193,7 +198,12 @@ function drawRock(context: CanvasRenderingContext2D, { x, y, radiusX, radiusY }:
   ellipse(context, x - radiusX * 0.2, y - 18, radiusX * 0.5, radiusY * 0.45, "#b3afb8");
 }
 
-function drawBird(context: CanvasRenderingContext2D, player: PlayerView, isYou: boolean): void {
+function drawBird(
+  context: CanvasRenderingContext2D,
+  player: PlayerView,
+  isYou: boolean,
+  isFellow: boolean,
+): void {
   const look = LOOKS[player.bird] ?? LOOKS[0]!;
   const before = lastSeen.get(player.id);
   let facing = before?.facing ?? 1;
@@ -253,8 +263,8 @@ function drawBird(context: CanvasRenderingContext2D, player: PlayerView, isYou: 
   context.lineJoin = "round";
   context.lineWidth = 5;
   context.strokeStyle = "#12313b";
-  context.fillStyle = isYou ? "#ffd166" : "#ffffff";
-  const label = isYou ? `${name} (you)` : name;
+  context.fillStyle = isYou ? "#ffd166" : isFellow ? "#c9a7ff" : "#ffffff";
+  const label = isYou ? `${name} (you)` : isFellow ? `${name} (Wrecker)` : name;
   context.strokeText(label, 0, 34);
   context.fillText(label, 0, 34);
   context.restore();
