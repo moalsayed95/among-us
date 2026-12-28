@@ -84,7 +84,7 @@ export function showMeeting(status: Status, tick: number): void {
   const { you, alive } = status;
   ready.hidden = phase !== "meeting" || !alive;
   ready.disabled = meeting.ready.includes(you);
-  setText(ready, ready.disabled ? "Waiting for the others" : "I am ready to vote");
+  setText(ready, ready.disabled ? "Waiting for the others" : "Ready to vote");
   nobody.hidden = phase !== "voting" || !alive || meeting.voted.includes(you);
   nobody.classList.toggle("chosen", chosen === "nobody");
   setText(nobody, chosen === "nobody" ? "Press again: nobody leaves" : "Nobody should leave");
@@ -175,7 +175,7 @@ export function hearSaid(said: Said): void {
   if (said.echo) line.className = "echo";
   const name = document.createElement("b");
   name.textContent = `${BIRDS[bird]}${said.echo ? " (Echo)" : ""} `;
-  name.style.color = `color-mix(in srgb, ${coatOf(bird)} 62%, white)`;
+  name.style.color = `color-mix(in srgb, ${coatOf(bird)} 55%, white)`;
   // textContent, never innerHTML: another player wrote this.
   const words = document.createElement("span");
   words.textContent = said.text;

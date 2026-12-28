@@ -1,6 +1,6 @@
 // Marks that only you see: where your jobs are, and which way to walk.
 import type { Point } from "../../shared/map.ts";
-import { type Brush, ellipse, FONT, shape } from "./brush.ts";
+import { type Brush, ellipse, FOAM, FONT, INK, LAMP, shape } from "./brush.ts";
 import type { View } from "./weather.ts";
 
 export type Spot = Point & { label: string };
@@ -9,7 +9,7 @@ export type Spot = Point & { label: string };
 export function drawSpots(brush: Brush, spots: Spot[], you: Point | undefined, time: number): void {
   for (const { x, y } of spots) {
     const beat = (time * 0.7) % 1;
-    brush.strokeStyle = `rgb(255 209 102 / ${0.9 * (1 - beat)})`;
+    brush.strokeStyle = `rgb(255 200 61 / ${0.9 * (1 - beat)})`;
     brush.lineWidth = 3;
     brush.beginPath();
     brush.ellipse(x, y, 16 + beat * 26, 8 + beat * 13, 0, 0, Math.PI * 2);
@@ -36,16 +36,16 @@ export function drawArrows(brush: Brush, spots: Spot[], you: Point, view: View):
     const ay = middle.y + Math.sin(angle) * reach.y;
     brush.save();
     brush.translate(ax, ay);
-    ellipse(brush, 0, 0, 21, 21, "rgb(12 43 54 / 0.9)");
+    ellipse(brush, 0, 0, 21, 21, INK);
     flame(brush, 0, 3, 0.8);
     brush.rotate(angle);
-    shape(brush, [27, -9, 40, 0, 27, 9], "#ffd166");
+    shape(brush, [27, -9, 40, 0, 27, 9], LAMP);
     brush.restore();
     brush.font = `800 15px ${FONT}`;
     brush.textAlign = "center";
     brush.lineWidth = 4;
-    brush.strokeStyle = "#101a2c";
-    brush.fillStyle = "#f4f1de";
+    brush.strokeStyle = INK;
+    brush.fillStyle = FOAM;
     brush.strokeText(label, ax, ay + 38);
     brush.fillText(label, ax, ay + 38);
   }
@@ -66,10 +66,10 @@ function flame(brush: Brush, x: number, y: number, size: number): void {
   brush.scale(size, size);
   const drop = new Path2D("M0 -17C9 -6 11 -1 11 4a11 11 0 0 1-22 0c0-5 3-8 5-11 1 3 3 4 4 4 1-5 0-9 2-14z");
   brush.lineWidth = 5;
-  brush.strokeStyle = "#101a2c";
+  brush.strokeStyle = INK;
   brush.stroke(drop);
   brush.fillStyle = "#f0701a";
   brush.fill(drop);
-  ellipse(brush, 0, 6, 5, 6, "#ffd166");
+  ellipse(brush, 0, 6, 5, 6, LAMP);
   brush.restore();
 }

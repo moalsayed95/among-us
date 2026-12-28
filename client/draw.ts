@@ -17,7 +17,7 @@ import { BIRDS, type Lantern, type PlayerView } from "../shared/protocol.ts";
 import { drawBird } from "./art/bird.ts";
 import { ageOf, drawLantern, forgetLanterns } from "./art/lantern.ts";
 import { drawChannels } from "./art/channels.ts";
-import { type Brush, FONT } from "./art/brush.ts";
+import { type Brush, DISPLAY, FOAM, FONT, INK, LAMP, VIOLET } from "./art/brush.ts";
 import { paintGround } from "./art/ground.ts";
 import { BOX_PAINTERS, drawPost, ROUND_PAINTERS } from "./art/props.ts";
 import { drawPorthole, drawRingSlice, drawWall, RING_TALL } from "./art/walls.ts";
@@ -309,26 +309,25 @@ function drawGhost(brush: Brush, { x, y }: Point): void {
   brush.setLineDash([]);
 }
 
-
 function drawName(brush: Brush, player: PlayerView, isYou: boolean, isFellow: boolean): void {
   const name = BIRDS[player.bird] ?? "Bird";
   brush.font = `800 19px ${FONT}`;
   brush.textAlign = "center";
   brush.lineJoin = "round";
   brush.lineWidth = 5;
-  brush.strokeStyle = "#101a2c";
-  brush.fillStyle = isYou ? "#ffd166" : isFellow ? "#c9a7ff" : "#ffffff";
+  brush.strokeStyle = INK;
+  brush.fillStyle = isYou ? LAMP : isFellow ? VIOLET : FOAM;
   const label = isFellow ? `${name} (Wrecker)` : name;
   brush.strokeText(label, player.x, player.y + 30);
   brush.fillText(label, player.x, player.y + 30);
 }
 
 function drawPlace(brush: Brush, name: string, view: View): void {
-  brush.font = `800 26px ${FONT}`;
+  brush.font = `400 26px ${DISPLAY}`;
   brush.textAlign = "center";
   brush.lineWidth = 7;
-  brush.strokeStyle = "rgb(16 26 44 / 0.85)";
-  brush.fillStyle = "#f4f1de";
+  brush.strokeStyle = INK;
+  brush.fillStyle = FOAM;
   const x = view.left + view.width / 2;
   const y = view.top + 40;
   brush.strokeText(name, x, y);

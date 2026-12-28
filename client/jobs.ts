@@ -19,8 +19,9 @@ export function showJobs(status: Status): void {
   if (panel.hidden) return;
 
   const percent = Math.round((status.lamp.done / Math.max(1, status.lamp.total)) * 100);
-  setText(lampName, `The lamp is ${percent}% fed`);
+  setText(lampName, `Lamp ${percent}% fed`);
   lampOil.style.width = `${percent}%`;
+  lamp.style.setProperty("--fed", String(percent / 100));
 
   const now = role + JSON.stringify(jobs);
   if (now === shown) return;

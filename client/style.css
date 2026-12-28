@@ -1,0 +1,293 @@
+/* The look of Wrecklight. Everything below uses these values and no others.
+   Each colour has one job:
+   - storm greens are surfaces, and foam is text on them,
+   - lamp yellow is light: the lamp, you, and the one thing to do next,
+   - violet belongs to the Wreckers,
+   - red is danger, so it is rare. */
+@font-face { font-family: "Bagel Fat One"; src: url("/fonts/bagel-fat-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: Figtree; src: url("/fonts/figtree.woff2") format("woff2"); font-weight: 300 900; font-display: swap; }
+
+:root {
+  --ink: #08261e;
+  --storm: #0b3b2e;
+  --storm-up: #17574a;
+  --mist: #a9cdbe;
+  --foam: #f1f8f3;
+  --lamp: #ffc83d;
+  --violet: #bca8f7;
+  --violet-ink: #22183f;
+  --red: #cf3f3a;
+
+  --display: "Bagel Fat One", "Arial Rounded MT Bold", sans-serif;
+  --text: Figtree, system-ui, sans-serif;
+
+  --small: 14px;
+  --body: 17px;
+  --large: 22px;
+  --title: clamp(28px, 3.2vw, 40px);
+  --huge: clamp(44px, 7vw, 104px);
+
+  --round: 8px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--storm);
+  color: var(--foam);
+  font: 500 var(--body) / 1.35 var(--text);
+}
+h1, h2 { margin: 0; font-family: var(--display); font-weight: 400; line-height: 1; text-wrap: balance; }
+p { margin: 0; }
+main { display: flex; flex: 1; min-height: 0; }
+#stage { position: relative; flex: 1; min-width: 0; }
+#game, #jetty { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Buttons. A plain one is an outline in the colour of the text around it. The
+   main one is filled, and there is only one on a screen. */
+button {
+  padding: 11px 18px;
+  border: 2px solid currentColor;
+  border-radius: var(--round);
+  background: transparent;
+  color: inherit;
+  font: 700 var(--body) / 1.2 var(--text);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, translate 0.12s;
+}
+button:hover:enabled { background: rgb(241 248 243 / 0.14); }
+button:active:enabled { translate: 0 2px; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--foam); outline-offset: 3px; }
+button:disabled { opacity: 0.6; cursor: default; }
+button.main { border-color: var(--lamp); background: var(--lamp); color: var(--ink); }
+button.main:hover:enabled { border-color: #ffd970; background: #ffd970; }
+
+#notice {
+  position: fixed;
+  z-index: 9;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 14px;
+  background: var(--ink);
+  font-weight: 700;
+}
+
+/* The lobby on the jetty: dark text in the light of the lamp. */
+#lobby { position: absolute; inset: 0; }
+#welcome { position: absolute; top: clamp(24px, 6vh, 64px); left: clamp(20px, 4.4vw, 80px); color: var(--ink); }
+#welcome h1 { font-size: clamp(52px, min(7.4vw, 13vh), 116px); letter-spacing: -0.01em; }
+#code { margin-top: clamp(12px, 3vh, 30px); }
+#code p { font-weight: 700; }
+#hoist { position: relative; display: flex; gap: clamp(6px, 0.8vw, 12px); width: max-content; margin-top: 12px; padding-top: 5px; }
+#hoist::before { content: ""; position: absolute; top: 3px; left: calc(-1 * clamp(20px, 4.4vw, 80px)); right: -18px; height: 4px; border-radius: 2px; background: var(--ink); }
+#hoist span { display: grid; justify-items: center; width: clamp(42px, min(4.6vw, 7.6vh), 68px); }
+#hoist svg { width: 100%; transform-origin: 50% 0; animation: sway 2.8s calc(var(--i) * -0.45s) ease-in-out infinite alternate; }
+#hoist b { margin-top: 5px; font: 400 clamp(30px, min(3.3vw, 5.4vh), 48px) / 1 var(--display); }
+@keyframes sway { from { transform: skewX(-3deg); } to { transform: skewX(4deg) scaleY(0.97); } }
+#lobby-text { max-width: 26em; margin-top: clamp(12px, 2.6vh, 26px); font-size: clamp(17px, 1.5vw, 22px); font-weight: 600; line-height: 1.3; }
+#lobby-buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(12px, 2vh, 20px); }
+#lobby button { font-size: 18px; padding: 13px 20px; }
+[data-view="jetty"] #lobby button.main { border-color: var(--ink); background: var(--ink); color: var(--foam); }
+[data-view="jetty"] #lobby button.main:hover:enabled { border-color: var(--storm-up); background: var(--storm-up); }
+[data-view="jetty"] #lobby button:hover:enabled { background: rgb(8 38 30 / 0.12); }
+[data-view="jetty"] #lobby :focus-visible { outline-color: var(--ink); }
+[data-view="jetty"] #back { display: none; }
+
+#places {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  height: clamp(66px, 10vh, 92px);
+  margin: 0;
+  padding: 0 2vw;
+  list-style: none;
+}
+#places li { display: grid; align-content: start; justify-items: center; padding-top: 16px; font-size: clamp(14px, 1.28vw, 19px); line-height: 1.25; }
+#places b { font-weight: 700; }
+#places small { font-size: var(--small); color: #d8c3a5; }
+#places .you b { color: var(--lamp); }
+#places .free b { font-weight: 500; color: #b59c7d; }
+
+/* The lobby while you walk around: one bar at the bottom. */
+[data-view="island"] :is(#jetty, #lobby h1, #code, #places, #walk) { display: none; }
+[data-view="island"] #lobby { inset: auto 0 20px; display: grid; justify-items: center; pointer-events: none; }
+[data-view="island"] #welcome { position: static; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; padding: 12px 12px 12px 22px; border-radius: 12px; background: var(--ink); color: var(--foam); pointer-events: auto; }
+[data-view="island"] :is(#lobby-text, #lobby-buttons) { margin: 0; }
+
+/* Small things you rarely need: top right on the jetty, bottom left in a match. */
+#corner { position: absolute; z-index: 1; bottom: 16px; left: 16px; display: flex; gap: 10px; }
+:is([data-phase="lobby"], body:not([data-phase])) #corner { inset: 18px 20px auto auto; }
+[data-phase="lobby"][data-view="island"] #corner { inset: auto auto 16px 16px; }
+:is([data-phase="dealing"], [data-phase="verdict"], [data-phase="over"]) #corner { display: none; }
+#corner button { padding: 8px 14px; border-color: transparent; background: rgb(8 38 30 / 0.72); font-size: 15px; }
+#corner button:hover:enabled { background: var(--ink); }
+
+/* In a match: what you have to do on the left, how the night goes on the right. */
+#jobs, #hud { position: absolute; top: 16px; border-radius: 12px; background: rgb(8 38 30 / 0.93); pointer-events: none; }
+#stage:has(#meeting:not([hidden])) :is(#hud, #jobs) { display: none; }
+#jobs { left: 16px; width: 272px; padding: 16px 18px 14px; }
+#role { display: block; font: 400 24px / 1.1 var(--display); }
+#role[data-role="keeper"] { color: var(--lamp); }
+#role[data-role="wrecker"] { color: var(--violet); }
+#jobs h2 { margin: 4px 0 8px; color: var(--mist); font: 600 15px / 1.3 var(--text); }
+#jobs ul { margin: 0; padding: 0; list-style: none; }
+#jobs li { position: relative; padding: 5px 0 5px 28px; font-weight: 700; line-height: 1.25; }
+#jobs li::before { content: ""; position: absolute; top: 8px; left: 1px; width: 16px; height: 16px; border: 2.5px solid var(--mist); border-radius: 4px; }
+#jobs li.done::before { border-color: var(--mist); background: linear-gradient(var(--mist) 0 0) 50% / 8px 8px no-repeat; }
+#jobs li.done { color: var(--mist); font-weight: 500; text-decoration: line-through; }
+#jobs li.done small { display: none; }
+#jobs small { display: block; color: var(--mist); font-size: var(--small); font-weight: 500; }
+
+#hud { right: 16px; width: 272px; padding: 4px 16px; }
+#hud > div { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; align-items: center; padding: 12px 0; }
+#hud > div + div { border-top: 2px solid var(--storm-up); }
+#hud > [hidden] + div { border: 0; }
+#hud svg { grid-row: span 3; width: 44px; height: 44px; overflow: hidden; }
+#hud b { font-variant-numeric: tabular-nums; line-height: 1.2; }
+#hud span { color: var(--mist); font-size: var(--small); line-height: 1.3; }
+#lamp-flame { transform-origin: 22px 34px; scale: calc(0.35 + 0.65 * var(--fed, 0)); transition: scale 1.5s; }
+#lamp-bar { height: 10px; margin: 5px 0 4px; border-radius: 3px; background: var(--storm-up); overflow: hidden; }
+#lamp-oil { height: 100%; width: 0; background: var(--lamp); transition: width 1.5s; }
+#tide-water { translate: 0 33px; transition: translate 2.5s; }
+#tide[data-tide="high"] #tide-water { translate: 0 15px; }
+#tide.soon b { color: var(--lamp); }
+
+#game { transition: filter 1.2s; }
+#game.echo { filter: saturate(0.35) brightness(0.92) hue-rotate(12deg); }
+
+#actions { position: absolute; bottom: 22px; left: 50%; translate: -50% 0; display: flex; gap: 12px; }
+.action { position: relative; overflow: hidden; padding: 14px 22px 14px 14px; font-size: 19px; white-space: nowrap; touch-action: none; user-select: none; }
+.action kbd { display: inline-block; min-width: 32px; margin-right: 12px; padding: 3px 9px; border-radius: 5px; background: var(--ink); color: var(--lamp); font: inherit; text-align: center; }
+.action span { position: relative; }
+.action .fill { position: absolute; inset: 0 auto 0 0; background: #f59a2c; }
+.action.alarm { border-color: var(--red); background: var(--red); color: #fff; }
+.action.alarm:hover:enabled { border-color: #dc4a44; background: #dc4a44; }
+.action.alarm kbd { color: #fff; }
+#strike { border-color: var(--violet); background: var(--violet); color: var(--violet-ink); }
+#strike kbd { background: var(--violet-ink); color: var(--violet); }
+#strike:disabled { border-color: var(--violet-ink); background: var(--violet-ink); color: var(--violet); opacity: 1; }
+#strike:disabled kbd { background: #43346f; }
+
+/* Your role fills the screen: a lamp that burns, or one that goes out. */
+#reveal { position: absolute; z-index: 2; inset: 0; display: grid; grid-template-columns: minmax(0, 34%) minmax(0, 1fr); align-items: start; gap: 5vw; padding: 0 5vw; animation: arrive 0.3s; }
+#reveal[data-role="keeper"] { --iron: var(--ink); --iron-up: #1d4a3e; background: var(--lamp); color: var(--ink); }
+#reveal[data-role="wrecker"] { --iron: #6f5bb0; --iron-up: #8a76cc; background: #140e28; color: #e9e3ff; }
+#reveal svg { justify-self: end; height: min(74vh, 640px); max-width: 100%; margin-top: -4px; transform-origin: 50% 0; animation: swing 2.6s ease-in-out infinite alternate; }
+#reveal > div { align-self: center; }
+#reveal h2 { margin-bottom: 0.28em; font-size: var(--huge); }
+#reveal[data-role="wrecker"] h2 { color: var(--violet); }
+#reveal p { font-size: clamp(19px, 2vw, 28px); font-weight: 600; line-height: 1.4; }
+#reveal #reveal-countdown { margin-top: 1.6em; font-size: 18px; font-variant-numeric: tabular-nums; }
+#flame { transform-origin: 110px 205px; }
+#reveal[data-role="keeper"] #flame { animation: flicker 0.5s ease-in-out infinite alternate; }
+#reveal[data-role="keeper"] #smoke { display: none; }
+#reveal[data-role="wrecker"] #flame { animation: snuff 0.9s 0.5s both; }
+#reveal[data-role="wrecker"] #glass { animation: darken 0.9s 0.5s both; }
+#reveal[data-role="wrecker"] #smoke { animation: rise 2.4s 1.2s ease-out both; }
+
+/* A meeting: the birds stay in view around the bell, the talk is on the right. */
+#meeting { position: absolute; inset: 0 0 0 auto; width: 400px; display: flex; flex-direction: column; gap: 12px; padding: 24px 22px 20px; background: var(--ink); animation: arrive 0.4s; }
+#meeting h2 { font-size: 28px; line-height: 1.08; }
+#meeting-clock { color: var(--lamp); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#roll { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+#roll button { display: grid; grid-template-columns: 50px 1fr; align-items: center; column-gap: 9px; min-height: 56px; padding: 2px 6px 2px 2px; border-color: transparent; text-align: left; line-height: 1.15; opacity: 1; }
+#roll button:enabled { background: var(--storm); }
+#roll button:enabled:hover { background: var(--storm-up); }
+#roll canvas { grid-row: span 2; width: 50px; height: 50px; }
+#roll b { align-self: end; font-size: 15px; }
+#roll b.fellow { color: var(--violet); }
+#roll small { align-self: start; min-height: 16px; color: var(--mist); font-size: 13px; font-weight: 500; }
+#roll .chosen, #nobody.chosen { border-color: var(--lamp); }
+#roll .chosen small { color: var(--lamp); }
+#roll .missing { color: var(--mist); }
+#roll .missing b { text-decoration: line-through; }
+#roll .missing canvas { filter: grayscale(1) brightness(0.55); }
+.pebble { display: inline-block; width: 13px; height: 10px; margin-right: 4px; border-radius: 60% 50% 55% 45%; box-shadow: 0 0 0 1.5px var(--foam); animation: drop 0.4s backwards; }
+#talk { flex: 1; min-height: 60px; overflow: auto; padding-top: 12px; border-top: 2px solid var(--storm-up); }
+#talk p { margin: 0 0 7px; overflow-wrap: anywhere; }
+#talk .echo { color: var(--mist); font-style: italic; }
+#meeting form { display: flex; gap: 8px; }
+#meeting input { flex: 1; min-width: 0; padding: 11px 13px; border: 0; border-radius: var(--round); background: var(--foam); color: var(--ink); font: inherit; }
+#meeting input::placeholder { color: #47665b; opacity: 1; }
+
+#verdict { position: absolute; inset: auto 400px 0 0; padding: 22px 28px 28px; background: var(--ink); text-align: center; animation: arrive 0.5s; }
+#verdict h2 { font-size: var(--title); }
+#verdict p { margin-top: 6px; font-size: 19px; }
+#verdict canvas { display: none; width: 300px; height: 180px; margin: 0 auto; animation: row 8s linear, rock 1.6s ease-in-out infinite alternate; }
+#verdict[data-rowed="true"] canvas { display: block; }
+
+/* The water closes over you. */
+#fate { position: absolute; z-index: 1; inset: 0; display: grid; align-content: center; padding: 0 9vw; background: #0a3f3f; animation: sink 0.9s ease-out; }
+#fate h2 { max-width: 9em; margin-bottom: 0.3em; font-size: var(--huge); }
+#fate p { font-size: 22px; font-weight: 600; }
+
+/* The end: morning, or a dark tower. Then everyone finds out who was who. */
+#over { position: absolute; z-index: 2; inset: 0; display: grid; align-content: safe center; justify-items: start; padding: 28px 5vw; overflow: auto; animation: arrive 0.6s; }
+#over[data-winner="keeper"] { background: var(--lamp); color: var(--ink); }
+#over[data-winner="wrecker"] { background: #140e28; color: #e9e3ff; }
+#over h2 { font-size: var(--huge); }
+#over[data-winner="wrecker"] h2 { color: var(--violet); }
+#over p { font-size: 22px; font-weight: 600; }
+#over #over-result { margin-bottom: 8px; font: 400 clamp(24px, 2.6vw, 36px) / 1 var(--display); }
+#over-reason { margin-top: 12px; }
+#over-birds { display: flex; flex-wrap: wrap; gap: 20px 5vw; margin: clamp(18px, 4vh, 44px) 0; }
+#over-birds h3 { margin: 0 0 6px; font: 700 18px / 1.2 var(--text); }
+#over-birds ul { display: flex; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+#over-birds li { display: grid; justify-items: center; width: clamp(92px, 8.2vw, 124px); font-size: 15px; }
+#over-birds canvas { width: 100%; aspect-ratio: 1; }
+#over[data-winner="keeper"] button.main { border-color: var(--ink); background: var(--ink); color: var(--foam); }
+#over #again { padding: 14px 24px; font-size: 19px; }
+
+/* The network lab, for filming. */
+#lab { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 20px; background: var(--storm-up); font-size: 15px; }
+#lab label { display: flex; align-items: center; gap: 8px; }
+#lab input { accent-color: var(--lamp); }
+#lab button { padding: 5px 12px; font-size: 15px; }
+#lab output { min-width: 58px; font-variant-numeric: tabular-nums; }
+#numbers { font-variant-numeric: tabular-nums; }
+#known { width: 300px; padding: 16px 18px; overflow: auto; background: var(--ink); }
+#known h2 { margin-bottom: 10px; font-size: 20px; }
+#known table { width: 100%; border-spacing: 0 3px; }
+#known td:last-child { text-align: right; color: var(--lamp); }
+#known .secret td:last-child { color: var(--mist); }
+#known summary { margin-top: 12px; cursor: pointer; }
+#known pre { font: 13px / 1.4 ui-monospace, monospace; }
+
+@keyframes arrive { from { opacity: 0; } }
+@keyframes sink { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes drop { from { opacity: 0; translate: 0 -14px; } }
+@keyframes row { from { translate: -26% 0; } to { translate: 60% 0; } }
+@keyframes rock { from { rotate: -3deg; } to { rotate: 3deg; } }
+@keyframes swing { from { rotate: -3deg; } to { rotate: 3deg; } }
+@keyframes flicker { from { scale: 1 0.94; } to { scale: 0.95 1.06; } }
+@keyframes snuff { 40% { scale: 1.2 0.7; } to { scale: 0; } }
+@keyframes darken { to { fill: #2b2150; } }
+@keyframes rise { from { opacity: 0; translate: 0 30px; } 40% { opacity: 0.8; } to { opacity: 0.5; translate: 0 0; } }
+
+@media (max-width: 759px) {
+  #welcome { right: 74px; }
+  #lobby #lobby-buttons button { padding: 11px 14px; font-size: 16px; }
+  #places { grid-template-columns: repeat(5, 1fr); height: 108px; }
+  #places li { padding-top: 6px; font-size: 13px; }
+  #places small { font-size: 12px; }
+  #walk { display: none; }
+  #jobs, #hud { width: 44vw; padding-inline: 12px; font-size: 14px; }
+  #hud svg { display: none; }
+  #hud > div { grid-template-columns: 1fr; }
+  #meeting { width: auto; inset: 40% 0 0; }
+  #verdict { right: 0; }
+  #reveal { grid-template-columns: 1fr; align-content: start; }
+  #reveal svg { justify-self: center; height: 42vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+}

@@ -5,288 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Wrecklight</title>
     <link rel="icon" href="data:," />
-    <style>
-      * { box-sizing: border-box; }
-      body {
-        margin: 0;
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-        background: #0c2b36;
-        color: #f4f1de;
-        font: 600 16px/1.3 ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif;
-      }
-      header {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 20px;
-        padding: 12px 20px;
-      }
-      h1 { margin: 0; font-size: 24px; font-weight: 800; }
-      #status { margin-right: auto; }
-      button {
-        border: 0;
-        border-radius: 10px;
-        padding: 9px 16px;
-        background: #ffd166;
-        color: #23210f;
-        font: inherit;
-        cursor: pointer;
-      }
-      button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-      #lab {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 24px;
-        padding: 10px 20px;
-        background: #17505c;
-      }
-      #lab[hidden] { display: none; }
-      #lab label { display: flex; align-items: center; gap: 8px; }
-      #lab input { accent-color: #ffd166; }
-      #lab button { padding: 5px 12px; }
-      #numbers { font-variant-numeric: tabular-nums; }
-      #lab output { min-width: 58px; font-variant-numeric: tabular-nums; }
-      main { display: flex; flex: 1; min-height: 0; }
-      #stage { position: relative; flex: 1; min-width: 0; }
-      #known {
-        width: 300px;
-        padding: 14px 18px;
-        overflow: auto;
-        background: #12343f;
-      }
-      #known[hidden] { display: none; }
-      #known h2 { margin: 0 0 8px; font-size: 18px; }
-      #known table { width: 100%; border-spacing: 0 3px; }
-      #known td:last-child { text-align: right; color: #ffd166; }
-      #known .secret td:last-child { color: #9fb6bd; }
-      #known summary { margin-top: 12px; cursor: pointer; }
-      #known pre { font: 13px/1.4 ui-monospace, monospace; }
-      canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
-      button:disabled { background: #5b7078; color: #c7d2d4; cursor: default; }
-      button[hidden] { display: none; }
-      #lobby {
-        position: absolute;
-        bottom: 20px;
-        left: 50%;
-        translate: -50% 0;
-        display: flex;
-        align-items: center;
-        gap: 16px;
-        white-space: nowrap;
-      }
-      #lobby-text { padding: 9px 16px; border-radius: 10px; background: #0c2b36; }
-      #lobby-text[hidden] { display: none; }
-      #role { padding: 5px 14px; border-radius: 99px; }
-      #role[data-role="keeper"] { background: #ffd166; color: #23210f; }
-      #role[data-role="wrecker"] { background: #c9a7ff; color: #22133d; }
-      #role[hidden] { display: none; }
-
-      #hud {
-        position: absolute;
-        top: 14px;
-        right: 14px;
-        display: grid;
-        gap: 8px;
-        width: 250px;
-        pointer-events: none;
-      }
-      #hud > * { padding: 10px 14px; border-radius: 12px; background: rgb(12 43 54 / 0.88); }
-      #tide { border-left: 6px solid #d9c48f; }
-      #tide[data-tide="high"] { border-color: #4fb3c4; }
-      #tide-name { display: block; font-variant-numeric: tabular-nums; }
-      #tide-news { font-size: 14px; color: #b9d3d6; }
-      #tide.soon #tide-name { color: #ffd166; }
-
-      #lamp { border-left: 6px solid #ffd166; }
-      #lamp-bar { height: 12px; margin-top: 6px; border-radius: 6px; background: #071d25; overflow: hidden; }
-      #lamp-oil { height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #f0701a, #ffd166); transition: width 1.5s; }
-      #lamp-news { font-size: 14px; color: #b9d3d6; }
-      #stage:has(#meeting:not([hidden])) :is(#hud, #jobs) { display: none; }
-      #hud [hidden], #jobs[hidden] { display: none; }
-      #jobs {
-        position: absolute;
-        top: 14px;
-        left: 14px;
-        width: 270px;
-        padding: 12px 16px;
-        border-radius: 12px;
-        background: rgb(12 43 54 / 0.88);
-        pointer-events: none;
-      }
-      #jobs h2 { margin: 0 0 6px; font-size: 17px; }
-      #jobs ul { margin: 0; padding: 0; list-style: none; }
-      #jobs li { padding: 4px 0; line-height: 1.2; }
-      #jobs small { display: block; font-size: 13px; color: #b9d3d6; }
-      #jobs li.done { color: #8fc7a3; text-decoration: line-through; }
-      #jobs li.done small { display: none; }
-      canvas { transition: filter 1.2s; }
-      canvas.echo { filter: saturate(0.35) brightness(0.92) hue-rotate(12deg); }
-      #strike { background: #c9a7ff; color: #22133d; }
-      #strike kbd { background: #22133d; color: #c9a7ff; }
-      #strike:disabled { background: #453a5e; color: #cfc3e6; }
-      #fate {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-content: center;
-        padding: 24px;
-        text-align: center;
-        background: radial-gradient(circle, rgb(38 92 112 / 0.94), rgb(6 24 36 / 0.97));
-        animation: sink 0.9s ease-out;
-      }
-      #fate[hidden] { display: none; }
-      #fate h2 { margin: 0 0 10px; font-size: clamp(34px, 6vw, 64px); line-height: 1.05; }
-      #fate p { margin: 3px 0; font-size: 21px; }
-      @keyframes sink { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
-      .action.alarm { background: #ff8a5c; }
-      #meeting {
-        position: absolute;
-        inset: 14px 14px 14px auto;
-        width: 372px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding: 16px;
-        border-radius: 16px;
-        background: rgb(12 43 54 / 0.96);
-        animation: arrive 0.4s;
-      }
-      #meeting[hidden], #meeting [hidden], #verdict[hidden] { display: none; }
-      #meeting h2 { margin: 0; font-size: 22px; line-height: 1.15; }
-      #meeting-clock { color: #ffd166; font-variant-numeric: tabular-nums; }
-      #roll { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-      #roll button {
-        display: grid;
-        grid-template-columns: 46px 1fr;
-        align-items: center;
-        column-gap: 8px;
-        padding: 4px 8px 4px 4px;
-        min-height: 54px;
-        background: #1a4b58;
-        color: #f4f1de;
-        text-align: left;
-        line-height: 1.15;
-      }
-      #roll button:enabled:hover { background: #246476; }
-      #roll canvas { grid-row: span 2; position: static; width: 46px; height: 46px; border-radius: 8px; background: #2c6472; }
-      #roll b { align-self: end; font-size: 15px; }
-      #roll b.fellow { color: #c9a7ff; }
-      #roll small { align-self: start; min-height: 15px; font-size: 12px; color: #b9d3d6; }
-      #roll .chosen, #nobody.chosen { outline: 3px solid #ffd166; }
-      #roll .missing { background: #0f323d; color: #8aa4aa; }
-      #roll .missing canvas { filter: grayscale(1) brightness(0.6); }
-      .pebble { display: inline-block; width: 13px; height: 10px; margin-right: 3px; border-radius: 60% 50% 55% 45%; box-shadow: 0 0 0 1.5px #101a2c; animation: drop 0.4s backwards; }
-      @keyframes drop { from { opacity: 0; translate: 0 -14px; } }
-      #talk { flex: 1; min-height: 60px; overflow: auto; font-weight: 500; }
-      #talk p { margin: 0 0 6px; overflow-wrap: anywhere; }
-      #talk .echo { opacity: 0.65; font-style: italic; }
-      #meeting form { display: flex; gap: 8px; }
-      #meeting input { flex: 1; min-width: 0; padding: 9px 12px; border: 0; border-radius: 10px; background: #f4f1de; color: #12232a; font: inherit; }
-      #nobody { background: #f4f1de; }
-      #verdict {
-        position: absolute;
-        left: 0;
-        right: 400px;
-        bottom: 36px;
-        padding: 20px;
-        text-align: center;
-        background: rgb(8 28 40 / 0.93);
-        animation: arrive 0.5s;
-      }
-      #verdict h2 { margin: 0; font-size: clamp(26px, 3.4vw, 44px); line-height: 1.1; }
-      #verdict p { margin: 6px 0 0; font-size: 19px; }
-      #verdict canvas { display: none; position: static; width: 300px; height: 180px; margin: 0 auto; animation: row 8s linear, rock 1.6s ease-in-out infinite alternate; }
-      #verdict[data-rowed="true"] canvas { display: block; }
-      @keyframes row { from { translate: -26% 0; } to { translate: 60% 0; } }
-      @keyframes rock { from { rotate: -3deg; } to { rotate: 3deg; } }
-      #actions { position: absolute; bottom: 20px; left: 50%; translate: -50% 0; display: flex; gap: 12px; }
-      .action {
-        position: relative;
-        overflow: hidden;
-        padding: 12px 20px;
-        font-size: 18px;
-        white-space: nowrap;
-        touch-action: none;
-        user-select: none;
-      }
-      .action kbd { margin-right: 10px; padding: 1px 9px; border-radius: 6px; background: #23210f; color: #ffd166; font: inherit; }
-      .action span { position: relative; }
-      .action .fill { position: absolute; inset: 0 auto 0 0; background: #f0701a; }
-
-      #over {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        padding: 16px;
-        text-align: center;
-        overflow: auto;
-        animation: arrive 0.6s;
-      }
-      #over[hidden], #over [hidden] { display: none; }
-      #over[data-winner="keeper"] { background: radial-gradient(circle at 50% 20%, #c87a26, #6f3c1b 34%, #0c2b36 80%); }
-      #over[data-winner="wrecker"] { background: radial-gradient(circle at 50% 20%, #40306b, #1a1330 45%, #07080f 85%); }
-      #over h2 { margin: 0; font-size: clamp(38px, 6.4vw, 72px); line-height: 1.05; }
-      #over p { margin: 4px 0; font-size: 21px; }
-      #over #over-result { font-size: 27px; color: #ffd166; }
-      #over-birds { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 860px; margin: 18px 0; padding: 0; list-style: none; }
-      #over-birds li { display: grid; justify-items: center; width: 128px; padding: 10px 6px; border-radius: 12px; background: rgb(8 24 34 / 0.72); font-size: 15px; }
-      #over-birds li.wrecker { background: #c9a7ff; color: #22133d; }
-      #over-birds canvas { position: static; width: 72px; height: 72px; }
-      #over #again { font-size: 19px; padding: 12px 24px; }
-      #end { background: #2c6472; color: #f4f1de; }
-
-      #reveal {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        padding: 16px;
-        text-align: center;
-        animation: arrive 0.4s;
-      }
-      #reveal[hidden] { display: none; }
-      #reveal[data-role="keeper"] {
-        background: radial-gradient(circle at 50% 38%, #f2a93b, #a4561f 32%, #0c2b36 78%);
-      }
-      #reveal[data-role="wrecker"] {
-        background: radial-gradient(circle at 50% 38%, #4b3479, #1f1638 45%, #0b0a17 85%);
-      }
-      #reveal svg { height: min(40vh, 340px); transform-origin: 50% 4%; animation: swing 2.6s ease-in-out infinite alternate; }
-      #reveal h2 { margin: 12px 0 6px; font-size: clamp(38px, 7vw, 76px); font-weight: 800; line-height: 1.05; }
-      #reveal p { margin: 4px 0; font-size: clamp(18px, 2.4vw, 26px); }
-      #reveal #reveal-countdown { margin-top: 22px; font-size: 18px; font-variant-numeric: tabular-nums; }
-      #flame { transform-origin: 110px 205px; }
-      #reveal[data-role="keeper"] #flame { animation: flicker 0.5s ease-in-out infinite alternate; }
-      #reveal[data-role="keeper"] #smoke { display: none; }
-      #reveal[data-role="wrecker"] #flame { animation: snuff 0.9s 0.5s both; }
-      #reveal[data-role="wrecker"] #glass { animation: darken 0.9s 0.5s both; }
-      #reveal[data-role="wrecker"] #smoke { animation: rise 2.4s 1.2s ease-out both; }
-      @keyframes arrive { from { opacity: 0; } }
-      @keyframes swing { from { rotate: -4deg; } to { rotate: 4deg; } }
-      @keyframes flicker { from { scale: 1 0.94; } to { scale: 0.95 1.06; } }
-      @keyframes snuff { 40% { scale: 1.2 0.7; } to { scale: 0; } }
-      @keyframes darken { to { fill: #2b2440; } }
-      @keyframes rise { from { opacity: 0; translate: 0 30px; } 40% { opacity: 0.8; } to { opacity: 0.5; translate: 0 0; } }
-      @media (prefers-reduced-motion: reduce) {
-        #reveal, #reveal * { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
-      }
-    </style>
+    <link rel="preload" href="/fonts/bagel-fat-one.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <header>
-      <h1>Wrecklight</h1>
-      <span id="status" role="status">Connecting…</span>
-            <span id="role" hidden></span>
-      <button id="end" type="button" hidden>End the match</button>
-      <button id="sound" type="button">Sound on</button>
-      <button id="invite" type="button">Copy invite link</button>
-    </header>
+    <p id="notice" role="alert" hidden><span></span><button type="button" class="main">Try again</button></p>
     <section id="lab" aria-label="Network lab" hidden>
       <label>Round trip <input id="lag" type="range" min="0" max="500" step="10" value="150" /><output for="lag"></output></label>
       <label>Jitter <input id="jitter" type="range" min="0" max="100" step="5" value="20" /><output for="jitter"></output></label>
@@ -299,25 +22,58 @@
     <main>
       <div id="stage">
         <canvas id="game"></canvas>
-        <div id="lobby">
-          <span id="lobby-text" role="status"></span>
-          <button id="start" type="button" hidden>Start the match</button>
+        <section id="lobby" aria-label="Lobby">
+          <canvas id="jetty"></canvas>
+          <div id="welcome">
+            <h1>Wrecklight</h1>
+            <div id="code">
+              <p>Room code</p>
+              <div id="hoist"></div>
+            </div>
+            <p id="lobby-text" role="status">Connecting…</p>
+            <div id="lobby-buttons">
+              <button id="start" class="main" type="button" hidden>Start the match</button>
+              <button id="invite" type="button">Copy invite link</button>
+              <button id="back" type="button">Back to the jetty</button>
+            </div>
+          </div>
+          <ol id="places" aria-label="Birds in this room"></ol>
+        </section>
+        <div id="corner">
+          <button id="walk" type="button">Walk the island</button>
+          <button id="end" type="button" hidden>End the match</button>
+          <button id="sound" type="button">Sound on</button>
         </div>
         <section id="jobs" aria-label="Your jobs" hidden>
+          <span id="role" hidden></span>
           <h2></h2>
           <ul></ul>
         </section>
         <div id="actions">
-          <button id="use" class="action" type="button" hidden><i class="fill"></i><span><kbd>E</kbd><b></b></span></button>
+          <button id="use" class="action main" type="button" hidden><i class="fill"></i><span><kbd>E</kbd><b></b></span></button>
           <button id="strike" class="action" type="button" hidden><span><kbd>F</kbd><b></b></span></button>
         </div>
         <div id="hud">
           <div id="lamp" hidden>
-            <span id="lamp-name"></span>
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <path d="M14 11a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-width="3" />
+              <path d="M12 13h20v22H12z" fill="var(--ink)" />
+              <path id="lamp-flame" d="M22 15c5 6 7 9 7 12a7 7 0 0 1-14 0c0-3 2-6 7-12z" fill="var(--lamp)" />
+              <path d="M12 13v22M32 13v22" stroke="currentColor" stroke-width="3" />
+              <path d="M9 10h26v5H9zM8 34h28v6H8z" fill="currentColor" />
+            </svg>
+            <b id="lamp-name"></b>
             <div id="lamp-bar"><div id="lamp-oil"></div></div>
             <span id="lamp-news">Measured when the tide turns</span>
           </div>
-          <div id="tide"><span id="tide-name"></span><span id="tide-news"></span></div>
+          <div id="tide">
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <path d="M22 3v38M22 9h7M22 17h7M22 25h7M22 33h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+              <path id="tide-water" d="M-8 0Q-3 -5 2 0T12 0T22 0T32 0T42 0T52 0V44H-8Z" fill="#5fb3a4" />
+            </svg>
+            <b id="tide-name"></b>
+            <span id="tide-news"></span>
+          </div>
         </div>
         <section id="verdict" aria-live="polite" hidden>
           <canvas width="600" height="360"></canvas>
@@ -329,7 +85,7 @@
           <span id="meeting-clock" role="timer"></span>
           <div id="roll"></div>
           <button id="nobody" type="button" hidden></button>
-          <button id="ready" type="button" hidden></button>
+          <button id="ready" class="main" type="button" hidden></button>
           <div id="talk" aria-live="polite"></div>
           <form>
             <input type="text" maxlength="140" aria-label="Say something" autocomplete="off" />
@@ -337,11 +93,11 @@
           </form>
         </section>
         <section id="over" aria-live="polite" hidden>
+          <p id="over-result"></p>
           <h2></h2>
           <p id="over-reason"></p>
-          <p id="over-result"></p>
-          <ul id="over-birds"></ul>
-          <button id="again" type="button" hidden>Play again</button>
+          <div id="over-birds"></div>
+          <button id="again" class="main" type="button" hidden>Play again</button>
           <p id="over-waiting"></p>
         </section>
         <section id="fate" aria-live="assertive" hidden>
@@ -350,22 +106,24 @@
           <p id="fate-next"></p>
         </section>
         <section id="reveal" aria-live="assertive" hidden>
-          <svg viewBox="0 0 220 320" aria-hidden="true">
-            <path d="M60 78C60 10 160 10 160 78" fill="none" stroke="#1a2228" stroke-width="11" />
-            <path d="M78 74 92 48h36l14 26z" fill="#33414a" />
-            <rect x="42" y="72" width="136" height="24" rx="8" fill="#1a2228" />
-            <path id="glass" d="M56 96h108l12 146H44z" fill="#ffe9a8" />
-            <path id="flame" d="M110 122c30 36 34 52 34 66a34 34 0 0 1-68 0c0-14 6-22 14-32 4 8 8 10 12 10 4-16 2-28 8-44z" fill="#f0701a" />
+          <svg viewBox="0 -90 220 385" aria-hidden="true">
+            <path d="M110 -400V24M60 78C60 10 160 10 160 78" fill="none" stroke="var(--iron)" stroke-width="11" />
+            <path d="M78 74 92 48h36l14 26z" fill="var(--iron-up)" />
+            <rect x="42" y="72" width="136" height="24" rx="8" fill="var(--iron)" />
+            <path id="glass" d="M56 96h108l12 146H44z" fill="#fff3cf" />
+            <path id="flame" d="M110 122c30 36 34 52 34 66a34 34 0 0 1-68 0c0-14 6-22 14-32 4 8 8 10 12 10 4-16 2-28 8-44z" fill="#f07a24" />
             <path id="smoke" d="M110 214c-22-18 18-30 0-52s14-28 2-50" fill="none" stroke="#b9add6" stroke-width="8" stroke-linecap="round" />
-            <rect x="100" y="212" width="20" height="30" rx="4" fill="#1a2228" />
-            <path d="M56 96 44 242M164 96l12 146M110 96V112" stroke="#1a2228" stroke-width="8" />
-            <rect x="34" y="240" width="152" height="34" rx="9" fill="#33414a" />
-            <rect x="24" y="268" width="172" height="20" rx="9" fill="#1a2228" />
+            <rect x="100" y="212" width="20" height="30" rx="4" fill="var(--iron)" />
+            <path d="M56 96 44 242M164 96l12 146M110 96V112" stroke="var(--iron)" stroke-width="8" />
+            <rect x="34" y="240" width="152" height="34" rx="9" fill="var(--iron-up)" />
+            <rect x="24" y="268" width="172" height="20" rx="9" fill="var(--iron)" />
           </svg>
-          <h2 id="reveal-title"></h2>
-          <p id="reveal-goal"></p>
-          <p id="reveal-others"></p>
-          <p id="reveal-countdown"></p>
+          <div>
+            <h2 id="reveal-title"></h2>
+            <p id="reveal-goal"></p>
+            <p id="reveal-others"></p>
+            <p id="reveal-countdown"></p>
+          </div>
         </section>
       </div>
       <aside id="known" hidden>

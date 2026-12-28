@@ -15,7 +15,7 @@ import { showJobs, spotsOf } from "./jobs.ts";
 import { watchKeyboard } from "./keyboard.ts";
 import { delay, onCheat, showKnown, showNumbers, use } from "./lab.ts";
 import { showFate } from "./fate.ts";
-import { onHostButton, showLobby } from "./lobby.ts";
+import { drawLobby, isOnJetty, onHostButton, showCode, showIsland, showLobby } from "./lobby.ts";
 import { bubblesNow, hearSaid, onMeeting, showMeeting } from "./meeting.ts";
 import { delayed } from "./network.ts";
 import { showOver } from "./over.ts";
@@ -25,10 +25,11 @@ import { playSounds } from "./sounds.ts";
 import { showTide } from "./tide.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
-const statusLine = document.querySelector<HTMLElement>("#status")!;
+const notice = document.querySelector<HTMLElement>("#notice")!;
 const invite = document.querySelector<HTMLButtonElement>("#invite")!;
 
 const room = roomFromAddress();
+showCode(room);
 const scheme = location.protocol === "https:" ? "wss" : "ws";
 const socket = new WebSocket(`${scheme}://${location.host}/ws?room=${room}`);
 
@@ -50,7 +51,10 @@ const receive = delayed(delay, (message: ServerMessage) => {
   else showSnapshot(message);
 });
 
-watchKeyboard((held) => (keys = held));
+watchKeyboard((held) => {
+  keys = held;
+  if (Object.values(held).some(Boolean)) showIsland(true);
+});
 onCheat(() => ownBird?.cheat(150));
 onHostButton((type) => send({ type }));
 onAction(send);
@@ -61,6 +65,7 @@ function frame(now: number): void {
   const seconds = Math.max(0, now - lastFrame) / 1000;
   lastFrame = now;
   requestAnimationFrame(frame);
+  if (isOnJetty()) drawLobby();
   if (!status || !latest || !ownBird) return;
 
   if (socket.readyState === WebSocket.OPEN) {
@@ -68,6 +73,8 @@ function frame(now: number): void {
     const held = status.phase === "lobby" || status.phase === "roaming" ? keys : NO_KEYS;
     for (const step of ownBird.advance(seconds, held, tideAt(latest.tick))) send({ type: "input", ...step });
   }
+
+  if (isOnJetty()) return;
 
   // Two clocks in one picture: you are drawn now, everyone else a moment ago.
   const { you } = status;
@@ -111,9 +118,6 @@ function showSnapshot(snapshot: Snapshot): void {
   showOver(status);
   playSounds(status, snapshot);
   showKnown(status, snapshot);
-  const count = status.crew.length;
-  const hint = status.phase === "lobby" ? ". Walk with WASD or the arrow keys" : "";
-  setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"}${hint}`);
 
   const mine = snapshot.players.find((player) => player.id === status!.you);
   if (!mine) return;
@@ -122,8 +126,11 @@ function showSnapshot(snapshot: Snapshot): void {
 }
 
 socket.addEventListener("close", (event) => {
-  setStatus(`${event.reason || "Connection lost"}. Reload the page to try again.`);
+  notice.querySelector("span")!.textContent = `${event.reason || "The connection is lost"}.`;
+  notice.hidden = false;
 });
+
+notice.querySelector("button")!.addEventListener("click", () => location.reload());
 
 invite.addEventListener("click", async () => {
   try {
@@ -135,10 +142,6 @@ invite.addEventListener("click", async () => {
     window.prompt("Send this link to a friend:", location.href);
   }
 });
-
-function setStatus(text: string): void {
-  if (statusLine.textContent !== text) statusLine.textContent = text;
-}
 
 /** The room code is part of the link. Without one, make a new room. */
 function roomFromAddress(): string {

@@ -18,6 +18,6 @@ export function showTide(tick: number): void {
   const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   dial.dataset.tide = tide;
   dial.classList.toggle("soon", seconds <= 10);
-  setText(name, `${tide === "low" ? "Low" : "High"} tide, turns in ${clock}`);
+  setText(name, `${tide === "low" ? "Low" : "High"} tide, ${clock} left`);
   setText(news, NEWS[tide]);
 }
