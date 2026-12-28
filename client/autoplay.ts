@@ -2,7 +2,7 @@
 // `npm run watch` hands this out: it is not part of the game that players get.
 // The bird knows what this browser was sent and nothing more.
 import { Brain } from "../scripts/brain.ts";
-import { BIRDS, type Keys, type ServerMessage, type Status } from "../shared/protocol.ts";
+import { BIRDS, CLOSE, type Keys, type ServerMessage, type Status } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/ticks.ts";
 
 const CODES: Record<keyof Keys, string> = { up: "KeyW", down: "KeyS", left: "KeyA", right: "KeyD" };
@@ -24,6 +24,10 @@ window.WebSocket = class extends RealSocket {
       const message = JSON.parse(event.data) as ServerMessage;
       brain.hear(message);
       if (message.type === "status") tell(before, message);
+    });
+    // After a reload, the old match may need a moment to end. Knock again.
+    this.addEventListener("close", ({ code }) => {
+      if (code === CLOSE.matchRunning) setTimeout(() => location.reload(), 1000);
     });
   }
 };
