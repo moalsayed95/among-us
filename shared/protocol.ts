@@ -1,5 +1,6 @@
 // Every message that crosses the network, in one place.
 // Both sides import this file, so they cannot disagree about the format.
+import type { Job } from "./jobs.ts";
 
 /** Which movement keys a player is holding. An intention, never a position. */
 export type Keys = {
@@ -18,8 +19,13 @@ export type Step = { number: number; keys: Keys };
 /**
  * Browser to server. "input" goes once per step, and a bird that stands still
  * sends nothing. "start" and "end" only count when they come from the host.
+ * "work" says that the player holds the key, not that anything is finished.
  */
-export type ClientMessage = ({ type: "input" } & Step) | { type: "start" } | { type: "end" };
+export type ClientMessage =
+  | ({ type: "input" } & Step)
+  | { type: "work"; on: boolean }
+  | { type: "start" }
+  | { type: "end" };
 
 /** Where a match is. The server moves it along, browsers only show it. */
 export type Phase = "lobby" | "dealing" | "roaming";
@@ -37,6 +43,8 @@ export type PlayerView = {
   bird: number;
   x: number;
   y: number;
+  /** Only there while the bird is working, or pretending to. Nobody can tell which. */
+  working?: true;
 };
 
 /** Server to browser, 20 times a second: only what changes all the time. */
@@ -70,6 +78,12 @@ export type Status = {
   role: Role | null;
   /** The ids of the other Wreckers if you are one. Always empty for a Keeper. */
   fellowWreckers: string[];
+  /** Your own jobs. A Wrecker has a list too, to pretend with. */
+  jobs: Job[];
+  /** The job you are working on, and the ticks between which that happens. */
+  work: { id: number; from: number; until: number } | null;
+  /** How many jobs had fed the lamp when the tide last turned. */
+  lamp: { done: number; total: number };
 };
 
 export type ServerMessage = Snapshot | Status;
@@ -122,6 +136,9 @@ export function parseClientMessage(text: string): ClientMessage | null {
 
   if (!isObject(data)) return null;
   if (data.type === "start" || data.type === "end") return { type: data.type };
+  if (data.type === "work") {
+    return typeof data.on === "boolean" ? { type: "work", on: data.on } : null;
+  }
   if (data.type !== "input" || !isObject(data.keys)) return null;
 
   const { number } = data;

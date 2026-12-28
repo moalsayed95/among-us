@@ -1,5 +1,6 @@
 // The bar below the island: who we wait for, and the host's start button.
 import { BIRDS, MIN_PLAYERS, type Status } from "../shared/protocol.ts";
+import { setText } from "./text.ts";
 
 const text = document.querySelector<HTMLElement>("#lobby-text")!;
 const button = document.querySelector<HTMLButtonElement>("#start")!;
@@ -29,8 +30,4 @@ export function showLobby(status: Status): void {
   else if (isHost) setText(text, "Everyone is here");
   else setText(text, `${BIRDS[host?.bird ?? 0]} starts the match`);
   text.hidden = text.textContent === "";
-}
-
-function setText(element: HTMLElement, value: string): void {
-  if (element.textContent !== value) element.textContent = value;
 }

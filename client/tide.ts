@@ -1,6 +1,7 @@
 // The tide dial in the corner: what the water does now, and when it turns.
 import { ticksUntilTurn, tideAt } from "../shared/tide.ts";
 import { TICKS_PER_SECOND } from "../shared/ticks.ts";
+import { setText } from "./text.ts";
 
 const dial = document.querySelector<HTMLElement>("#tide")!;
 const name = document.querySelector<HTMLElement>("#tide-name")!;
@@ -19,8 +20,4 @@ export function showTide(tick: number): void {
   dial.classList.toggle("soon", seconds <= 10);
   setText(name, `${tide === "low" ? "Low" : "High"} tide, turns in ${clock}`);
   setText(news, NEWS[tide]);
-}
-
-function setText(element: HTMLElement, value: string): void {
-  if (element.textContent !== value) element.textContent = value;
 }

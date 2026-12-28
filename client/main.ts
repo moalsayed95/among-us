@@ -8,8 +8,10 @@ import {
   type Status,
 } from "../shared/protocol.ts";
 import { tideAt } from "../shared/tide.ts";
+import { onAction, showAction } from "./actions.ts";
 import { draw } from "./draw.ts";
 import { OtherBirds } from "./interpolate.ts";
+import { showJobs, spotsOf } from "./jobs.ts";
 import { watchKeyboard } from "./keyboard.ts";
 import { delay, onCheat, showKnown, showNumbers, use } from "./lab.ts";
 import { onHostButton, showLobby } from "./lobby.ts";
@@ -46,6 +48,7 @@ const receive = delayed(delay, (message: ServerMessage) => {
 watchKeyboard((held) => (keys = held));
 onCheat(() => ownBird?.cheat(150));
 onHostButton((type) => send({ type }));
+onAction(send);
 
 let lastFrame = performance.now();
 function frame(now: number): void {
@@ -68,8 +71,16 @@ function frame(now: number): void {
   if (mine) players.push(use.prediction ? { ...mine, ...ownBird.position() } : mine);
 
   const ghost = use.ghost ? mine : undefined;
-  const { fellowWreckers } = status;
-  draw(canvas, { tick: latest.tick, players, you, ghost, fellowWreckers });
+  const { fellowWreckers, lamp } = status;
+  draw(canvas, {
+    tick: latest.tick,
+    players,
+    you,
+    ghost,
+    fellowWreckers,
+    spots: spotsOf(status),
+    lamp: status.phase === "lobby" ? 1 : lamp.done / lamp.total,
+  });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);
 }
 requestAnimationFrame(frame);
@@ -83,6 +94,8 @@ function showSnapshot(snapshot: Snapshot): void {
   showLobby(status);
   showRole(status, snapshot.tick);
   showTide(snapshot.tick);
+  showJobs(status);
+  showAction(status, snapshot);
   showKnown(status, snapshot);
   const count = status.crew.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);

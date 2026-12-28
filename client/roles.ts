@@ -2,6 +2,7 @@
 // This file cannot leak anything. All it has is what the server sent.
 import { BIRDS, type Status, wreckersFor } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
+import { setText } from "./text.ts";
 
 const reveal = document.querySelector<HTMLElement>("#reveal")!;
 const title = document.querySelector<HTMLElement>("#reveal-title")!;
@@ -46,8 +47,4 @@ function aboutFellows({ crew, fellowWreckers }: Status): string {
     .filter((player) => fellowWreckers.includes(player.id))
     .map((player) => BIRDS[player.bird]);
   return names.length === 0 ? "You work alone." : `The ${names.join(" and the ")} is with you.`;
-}
-
-function setText(element: HTMLElement, value: string): void {
-  if (element.textContent !== value) element.textContent = value;
 }

@@ -75,6 +75,22 @@ export function isFree(point: Point, tide: Tide): boolean {
   );
 }
 
+const WALLS: Box[] = ROOMS.flatMap(wallsOf);
+
+/** True when a wall stands between two birds. Furniture is low enough to reach over. */
+export function wallBetween(from: Point, to: Point): boolean {
+  const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / 8);
+  for (let i = 1; i < steps; i++) {
+    const x = from.x + ((to.x - from.x) * i) / steps;
+    const y = from.y + ((to.y - from.y) * i) / steps;
+    if (insideRing({ x, y }, LIGHTHOUSE, 0.999)) return true;
+    const inWall = (wall: Box) =>
+      Math.abs(x - wall.x) < wall.width / 2 && Math.abs(y - wall.y) < wall.height / 2;
+    if (WALLS.some(inWall)) return true;
+  }
+  return false;
+}
+
 /**
  * Moves a point that is inside something to its edge. Only the part of the step
  * that goes into the wall is lost, so birds slide along walls and do not stick.

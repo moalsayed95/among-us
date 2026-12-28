@@ -3,6 +3,8 @@ import type { Point } from "../../shared/map.ts";
 
 export type Brush = CanvasRenderingContext2D;
 
+export const FONT = "ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif";
+
 /** Random numbers that come out the same every time, so grass never flickers. */
 export function dice(seed: number): (from?: number, to?: number) => number {
   let state = seed;

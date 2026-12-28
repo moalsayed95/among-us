@@ -1,6 +1,6 @@
 // One room: a match, the sockets of the people in it, and the clock that runs it.
 import type { WebSocket } from "ws";
-import { CLOSE, parseClientMessage } from "../shared/protocol.ts";
+import { type ClientMessage, CLOSE, parseClientMessage } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
 import {
   addPlayer,
@@ -11,6 +11,7 @@ import {
   type Player,
   startMatch,
 } from "./match.ts";
+import { startWork, stopWork } from "./jobs.ts";
 import { Post } from "./view.ts";
 
 // If a browser falls this far behind, skip its messages instead of queueing
@@ -47,10 +48,7 @@ export class Room {
 
     socket.on("message", (data) => {
       const message = parseClientMessage(data.toString());
-      if (!message) return;
-      if (message.type === "input") addStep(player, { number: message.number, keys: message.keys });
-      if (message.type === "start") startMatch(this.#match, player);
-      if (message.type === "end") endMatch(this.#match, player);
+      if (message) this.#act(player, message);
     });
 
     socket.on("close", () => {
@@ -61,6 +59,26 @@ export class Room {
         this.#onEmpty();
       }
     });
+  }
+
+  /** Messages are handled one at a time, in the order in which they arrive. */
+  #act(player: Player, message: ClientMessage): void {
+    const match = this.#match;
+    switch (message.type) {
+      case "input":
+        addStep(player, { number: message.number, keys: message.keys });
+        break;
+      case "work":
+        if (message.on) startWork(match, player);
+        else stopWork(player);
+        break;
+      case "start":
+        startMatch(match, player);
+        break;
+      case "end":
+        endMatch(match, player);
+        break;
+    }
   }
 
   // Each setInterval call is a little late, and the lateness adds up. Browsers

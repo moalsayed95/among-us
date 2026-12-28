@@ -100,6 +100,41 @@
       #tide-news { font-size: 14px; color: #b9d3d6; }
       #tide.soon #tide-name { color: #ffd166; }
 
+      #lamp { border-left: 6px solid #ffd166; }
+      #lamp-bar { height: 12px; margin-top: 6px; border-radius: 6px; background: #071d25; overflow: hidden; }
+      #lamp-oil { height: 100%; width: 0; border-radius: 6px; background: linear-gradient(90deg, #f0701a, #ffd166); transition: width 1.5s; }
+      #lamp-news { font-size: 14px; color: #b9d3d6; }
+      #hud [hidden], #jobs[hidden] { display: none; }
+      #jobs {
+        position: absolute;
+        top: 14px;
+        left: 14px;
+        width: 270px;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: rgb(12 43 54 / 0.88);
+        pointer-events: none;
+      }
+      #jobs h2 { margin: 0 0 6px; font-size: 17px; }
+      #jobs ul { margin: 0; padding: 0; list-style: none; }
+      #jobs li { padding: 4px 0; line-height: 1.2; }
+      #jobs small { display: block; font-size: 13px; color: #b9d3d6; }
+      #jobs li.done { color: #8fc7a3; text-decoration: line-through; }
+      #jobs li.done small { display: none; }
+      #actions { position: absolute; bottom: 20px; left: 50%; translate: -50% 0; display: flex; gap: 12px; }
+      .action {
+        position: relative;
+        overflow: hidden;
+        padding: 12px 20px;
+        font-size: 18px;
+        white-space: nowrap;
+        touch-action: none;
+        user-select: none;
+      }
+      .action kbd { margin-right: 10px; padding: 1px 9px; border-radius: 6px; background: #23210f; color: #ffd166; font: inherit; }
+      .action span { position: relative; }
+      .action .fill { position: absolute; inset: 0 auto 0 0; background: #f0701a; }
+
       #reveal {
         position: absolute;
         inset: 0;
@@ -162,7 +197,19 @@
           <span id="lobby-text" role="status"></span>
           <button id="start" type="button" hidden>Start the match</button>
         </div>
+        <section id="jobs" aria-label="Your jobs" hidden>
+          <h2></h2>
+          <ul></ul>
+        </section>
+        <div id="actions">
+          <button id="use" class="action" type="button" hidden><i class="fill"></i><span><kbd>E</kbd><b></b></span></button>
+        </div>
         <div id="hud">
+          <div id="lamp" hidden>
+            <span id="lamp-name"></span>
+            <div id="lamp-bar"><div id="lamp-oil"></div></div>
+            <span id="lamp-news">Measured when the tide turns</span>
+          </div>
           <div id="tide"><span id="tide-name"></span><span id="tide-news"></span></div>
         </div>
         <section id="reveal" aria-live="assertive" hidden>

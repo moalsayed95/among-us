@@ -15,10 +15,11 @@ import {
 import { BIRDS, type PlayerView } from "../shared/protocol.ts";
 import { drawBird } from "./art/bird.ts";
 import { drawChannels } from "./art/channels.ts";
-import type { Brush } from "./art/brush.ts";
+import { type Brush, FONT } from "./art/brush.ts";
 import { paintGround } from "./art/ground.ts";
 import { BOX_PAINTERS, drawPost, ROUND_PAINTERS } from "./art/props.ts";
 import { drawPorthole, drawRingSlice, drawWall, RING_TALL } from "./art/walls.ts";
+import { drawArrows, drawSparks, drawSpots, type Spot } from "./art/signs.ts";
 import { drawNight, drawRain, drawWater, type View } from "./art/weather.ts";
 
 /** What is on the island in one frame. */
@@ -32,6 +33,10 @@ export type Scene = {
   ghost?: PlayerView;
   /** The ids of the other Wreckers, if you are one. Only their label changes. */
   fellowWreckers?: string[];
+  /** Where your next jobs are. */
+  spots?: Spot[];
+  /** How well the lamp burns, from 0 to 1. */
+  lamp?: number;
 };
 
 /** The most of the world anyone sees at once. A bigger screen shows no more. */
@@ -112,6 +117,7 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
         brush.save();
         brush.translate(player.x, player.y);
         drawBird(brush, player.bird, { yaw, stride, walking, time });
+        if (player.working) drawSparks(brush, time);
         brush.restore();
       },
     });
@@ -119,13 +125,16 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
 
-  drawNight(brush, view, scene.players, time);
+  drawNight(brush, view, scene.players, time, scene.lamp ?? 1);
   drawRain(brush, view, time);
   // Names come last, so night and walls never make them hard to read.
   for (const player of scene.players) {
     const isFellow = scene.fellowWreckers?.includes(player.id) ?? false;
     drawName(brush, player, player.id === scene.you, isFellow);
   }
+  const spots = scene.spots ?? [];
+  drawSpots(brush, spots, time);
+  if (you) drawArrows(brush, spots, you, view);
   if (you) drawPlace(brush, placeName(you), view);
 
   const present = new Set(scene.players.map((player) => player.id));
@@ -276,7 +285,6 @@ function drawGhost(brush: Brush, { x, y }: Point): void {
   brush.setLineDash([]);
 }
 
-const FONT = "ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif";
 
 function drawName(brush: Brush, player: PlayerView, isYou: boolean, isFellow: boolean): void {
   const name = BIRDS[player.bird] ?? "Bird";

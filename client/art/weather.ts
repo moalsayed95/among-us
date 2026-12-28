@@ -66,7 +66,7 @@ export function drawWater(brush: Brush, time: number): void {
 const SMALL = 1 / 6;
 let nightBrush: Brush | null = null;
 
-export function drawNight(brush: Brush, view: View, carried: Point[], time: number): void {
+export function drawNight(brush: Brush, view: View, carried: Point[], time: number, lamp: number): void {
   nightBrush ??= document.createElement("canvas").getContext("2d")!;
   const night = nightBrush;
   const width = Math.ceil(view.width * SMALL);
@@ -83,7 +83,9 @@ export function drawNight(brush: Brush, view: View, carried: Point[], time: numb
   night.globalCompositeOperation = "lighter";
   for (const lamp of LAMPS) glow(night, lamp, view, time);
   for (const { x, y } of carried) glow(night, { x, y: y - 24, radius: 190, strength: 0.6 }, view, time);
-  beam(night, time, "rgb(150 132 84 / 0.95)", "rgb(150 132 84 / 0)");
+  // A well-fed lamp throws a stronger beam.
+  const power = 0.35 + 0.65 * lamp;
+  beam(night, time, `rgb(150 132 84 / ${0.95 * power})`, "rgb(150 132 84 / 0)");
 
   brush.save();
   brush.globalCompositeOperation = "multiply";
@@ -96,7 +98,7 @@ export function drawNight(brush: Brush, view: View, carried: Point[], time: numb
   air.addColorStop(1, "rgb(255 190 90 / 0)");
   brush.fillStyle = air;
   brush.fillRect(LIGHTHOUSE.x - 210, 590, 420, 420);
-  beam(brush, time, "rgb(255 236 170 / 0.3)", "rgb(255 236 170 / 0)");
+  beam(brush, time, `rgb(255 236 170 / ${0.3 * power})`, "rgb(255 236 170 / 0)");
   brush.restore();
 }
 

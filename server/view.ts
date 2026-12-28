@@ -16,6 +16,7 @@ export function snapshotFor(viewer: Player, match: Match): Snapshot {
       // A tenth of a unit is finer than a pixel, and much shorter as JSON.
       x: Math.round(player.x * 10) / 10,
       y: Math.round(player.y * 10) / 10,
+      ...(player.work && { working: true }),
     });
   }
   return { type: "snapshot", tick: match.tick, lastStep: viewer.lastStep, players };
@@ -40,6 +41,13 @@ export function statusFor(viewer: Player, match: Match): Status {
     crew: [...match.players.values()].map(({ id, bird }) => ({ id, bird })),
     role: viewer.role,
     fellowWreckers,
+    jobs: viewer.jobs.map(({ id, step }) => ({ id, step })),
+    work: viewer.work && {
+      id: viewer.work.job.id,
+      from: viewer.work.from,
+      until: viewer.work.until,
+    },
+    lamp: match.lamp,
   };
 }
 

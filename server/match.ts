@@ -1,5 +1,7 @@
 // The true state of one match, and the only code that changes it.
 // Nothing here knows about sockets, so tests can play a match without a network.
+import { randomInt } from "node:crypto";
+import type { Job } from "../shared/jobs.ts";
 import {
   BIRDS,
   MAX_PLAYERS,
@@ -10,7 +12,8 @@ import {
 } from "../shared/protocol.ts";
 import { type Tide, tideAt } from "../shared/tide.ts";
 import { ashore, move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
-import { dealRoles } from "./roles.ts";
+import { dealJobs, keepWorking, readLamp } from "./jobs.ts";
+import { dealRoles, type Pick } from "./roles.ts";
 
 /** How long everyone stands still to read their role. */
 export const DEALING_TICKS = 5 * TICKS_PER_SECOND;
@@ -32,6 +35,10 @@ export type Player = {
   y: number;
   /** Private: the secret this whole game is about. Null in the lobby. */
   role: Role | null;
+  /** Private: this player's list. */
+  jobs: Job[];
+  /** What the player is busy with, or null. The ticks are when it began and ends. */
+  work: { job: Job; from: number; until: number; lastStepBefore: number } | null;
   /** Private: steps we have not done yet, which tell where this player will go. */
   waiting: Step[];
   /** The number of the last step we did. */
@@ -47,10 +54,19 @@ export type Match = {
   phaseEndsAt: number | null;
   nextId: number;
   players: Map<string, Player>;
+  /** What everyone knows about the lamp: the count when the tide last turned. */
+  lamp: { done: number; total: number };
 };
 
 export function createMatch(): Match {
-  return { tick: 0, phase: "lobby", phaseEndsAt: null, nextId: 1, players: new Map() };
+  return {
+    tick: 0,
+    phase: "lobby",
+    phaseEndsAt: null,
+    nextId: 1,
+    players: new Map(),
+    lamp: { done: 0, total: 0 },
+  };
 }
 
 /** Whoever has been here longest. When the host leaves, the next one takes over. */
@@ -59,7 +75,7 @@ export function hostOf(match: Match): Player | undefined {
 }
 
 /** Only the host, only from the lobby, and only with enough birds. */
-export function startMatch(match: Match, by: Player): boolean {
+export function startMatch(match: Match, by: Player, pick: Pick = randomInt): boolean {
   if (by !== hostOf(match) || match.phase !== "lobby") return false;
   if (match.players.size < MIN_PLAYERS) return false;
 
@@ -68,7 +84,9 @@ export function startMatch(match: Match, by: Player): boolean {
   for (const player of match.players.values()) {
     Object.assign(player, startingPlace(player.bird, MAX_PLAYERS));
   }
-  dealRoles(match);
+  dealRoles(match, pick);
+  dealJobs(match, pick);
+  readLamp(match);
   return true;
 }
 
@@ -77,7 +95,11 @@ export function endMatch(match: Match, by: Player): boolean {
   if (by !== hostOf(match) || match.phase === "lobby") return false;
   match.phase = "lobby";
   match.phaseEndsAt = null;
-  for (const player of match.players.values()) player.role = null;
+  for (const player of match.players.values()) {
+    player.role = null;
+    player.jobs = [];
+    player.work = null;
+  }
   return true;
 }
 
@@ -92,6 +114,8 @@ export function addPlayer(match: Match): Player | null {
     bird,
     ...startingPlace(bird, MAX_PLAYERS),
     role: null,
+    jobs: [],
+    work: null,
     waiting: [],
     lastStep: 0,
     allowance: 0,
@@ -126,7 +150,9 @@ export function advance(match: Match): void {
     player.allowance = Math.min(player.allowance + CLOCK_SLACK, MAX_SAVED_STEPS);
     walk(player, tide);
     if (player.waiting.length > COMFORTABLE_QUEUE) walk(player, tide);
+    keepWorking(match, player);
   }
+  if (turned && match.phase !== "lobby") readLamp(match);
 }
 
 /** Count the waiting steps as done, without doing them. */
