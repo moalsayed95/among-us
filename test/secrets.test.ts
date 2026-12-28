@@ -7,8 +7,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addPlayer, addStep, advance, createMatch, startMatch } from "../server/match.ts";
-import { viewFor } from "../server/view.ts";
-import type { Snapshot } from "../shared/protocol.ts";
+import { Post } from "../server/view.ts";
+import type { ServerMessage, Status } from "../shared/protocol.ts";
 
 const PLAYERS = 8;
 const TICKS = 600; // 30 seconds, including the deal
@@ -23,13 +23,14 @@ function play(wreckers: number[]): string[][] {
   let seed = 7; // the same walks in every match
   const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const received: string[][] = players.map(() => []);
+  const posts = players.map(() => new Post());
   for (let number = 1; number <= TICKS; number++) {
     for (const player of players) {
       const keys = { up: random() < 0.4, down: random() < 0.4, left: random() < 0.4, right: random() < 0.4 };
       addStep(player, { number, keys });
     }
     advance(match);
-    players.forEach((player, i) => received[i]!.push(JSON.stringify(viewFor(player, match))));
+    players.forEach((player, i) => received[i]!.push(...posts[i]!.next(player, match)));
   }
   return received;
 }
@@ -46,11 +47,14 @@ test("a Keeper receives the same bytes whoever the Wreckers are", () => {
 
 test("a Wrecker knows the other Wrecker, and a Keeper knows only their own role", () => {
   const received = play([2, 5]);
-  const last = received.map((messages) => JSON.parse(messages.at(-1)!) as Snapshot);
-  const ids = last.map((snapshot) => snapshot.you);
-  last.forEach((snapshot, i) => {
+  const last = received.map((messages) => {
+    const parsed = messages.map((text) => JSON.parse(text) as ServerMessage);
+    return parsed.findLast((message): message is Status => message.type === "status")!;
+  });
+  const ids = last.map((status) => status.you);
+  last.forEach((status, i) => {
     const isWrecker = i === 2 || i === 5;
-    assert.equal(snapshot.role, isWrecker ? "wrecker" : "keeper");
-    assert.deepEqual(snapshot.fellowWreckers, isWrecker ? [ids[i === 2 ? 5 : 2]] : []);
+    assert.equal(status.role, isWrecker ? "wrecker" : "keeper");
+    assert.deepEqual(status.fellowWreckers, isWrecker ? [ids[i === 2 ? 5 : 2]] : []);
   });
 });

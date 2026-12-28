@@ -1,5 +1,5 @@
 // The bar below the island: who we wait for, and the host's start button.
-import { BIRDS, MIN_PLAYERS, type Snapshot } from "../shared/protocol.ts";
+import { BIRDS, MIN_PLAYERS, type Status } from "../shared/protocol.ts";
 
 const text = document.querySelector<HTMLElement>("#lobby-text")!;
 const button = document.querySelector<HTMLButtonElement>("#start")!;
@@ -12,11 +12,11 @@ export function onHostButton(onPress: (type: "start" | "end") => void): void {
   });
 }
 
-export function showLobby(snapshot: Snapshot): void {
-  const isHost = snapshot.host === snapshot.you;
-  const inLobby = snapshot.phase === "lobby";
-  const missing = MIN_PLAYERS - snapshot.players.length;
-  const host = snapshot.players.find((player) => player.id === snapshot.host);
+export function showLobby(status: Status): void {
+  const isHost = status.host === status.you;
+  const inLobby = status.phase === "lobby";
+  const missing = MIN_PLAYERS - status.crew.length;
+  const host = status.crew.find((player) => player.id === status.host);
 
   // Hiding the button is only polite. The server checks who sent "start".
   button.hidden = !isHost;

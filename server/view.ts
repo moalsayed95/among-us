@@ -1,13 +1,13 @@
-import type { PlayerView, Snapshot } from "../shared/protocol.ts";
+import type { PlayerView, Snapshot, Status } from "../shared/protocol.ts";
 import { hostOf, type Match, type Player } from "./match.ts";
 
-/**
- * The gate: the only way game state leaves the server.
- *
- * Each field is copied by name, so a secret in Player stays on the server until
- * somebody writes a line here that lets it out.
- */
-export function viewFor(viewer: Player, match: Match): Snapshot {
+// The gate: the only way game state leaves the server.
+//
+// Each field is copied by name, so a secret in Player stays on the server until
+// somebody writes a line here that lets it out.
+
+/** What changes all the time: who is where. Sent on every tick. */
+export function snapshotFor(viewer: Player, match: Match): Snapshot {
   const players: PlayerView[] = [];
   for (const player of match.players.values()) {
     players.push({
@@ -18,7 +18,11 @@ export function viewFor(viewer: Player, match: Match): Snapshot {
       y: Math.round(player.y * 10) / 10,
     });
   }
+  return { type: "snapshot", tick: match.tick, lastStep: viewer.lastStep, players };
+}
 
+/** Everything else. Sent only when it is not the same as last time. */
+export function statusFor(viewer: Player, match: Match): Status {
   // Wreckers know each other. Nobody else's role is ever sent to anyone.
   const fellowWreckers: string[] = [];
   if (viewer.role === "wrecker") {
@@ -28,15 +32,29 @@ export function viewFor(viewer: Player, match: Match): Snapshot {
   }
 
   return {
-    type: "snapshot",
-    tick: match.tick,
+    type: "status",
     you: viewer.id,
-    lastStep: viewer.lastStep,
     phase: match.phase,
     phaseEndsAt: match.phaseEndsAt,
     host: hostOf(match)?.id ?? viewer.id,
+    crew: [...match.players.values()].map(({ id, bird }) => ({ id, bird })),
     role: viewer.role,
     fellowWreckers,
-    players,
   };
+}
+
+/** Everything one connection receives, in order. Each connection has its own. */
+export class Post {
+  #lastStatus = "";
+
+  /** The messages for this tick: the status if it changed, then the snapshot. */
+  next(viewer: Player, match: Match): string[] {
+    const messages = [JSON.stringify(snapshotFor(viewer, match))];
+    const status = JSON.stringify(statusFor(viewer, match));
+    if (status !== this.#lastStatus) {
+      this.#lastStatus = status;
+      messages.unshift(status);
+    }
+    return messages;
+  }
 }

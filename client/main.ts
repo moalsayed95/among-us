@@ -1,5 +1,12 @@
 // The browser side: walk your own bird, send its steps, and draw everyone.
-import { type ClientMessage, isRoomCode, type Keys, type Snapshot } from "../shared/protocol.ts";
+import {
+  type ClientMessage,
+  isRoomCode,
+  type Keys,
+  type ServerMessage,
+  type Snapshot,
+  type Status,
+} from "../shared/protocol.ts";
 import { draw } from "./draw.ts";
 import { OtherBirds } from "./interpolate.ts";
 import { watchKeyboard } from "./keyboard.ts";
@@ -10,13 +17,14 @@ import { OwnBird } from "./predict.ts";
 import { showRole } from "./roles.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
-const status = document.querySelector<HTMLElement>("#status")!;
+const statusLine = document.querySelector<HTMLElement>("#status")!;
 const invite = document.querySelector<HTMLButtonElement>("#invite")!;
 
 const room = roomFromAddress();
 const scheme = location.protocol === "https:" ? "wss" : "ws";
 const socket = new WebSocket(`${scheme}://${location.host}/ws?room=${room}`);
 
+let status: Status | null = null;
 let latest: Snapshot | null = null;
 const NO_KEYS: Keys = { up: false, down: false, left: false, right: false };
 let keys = NO_KEYS;
@@ -27,7 +35,11 @@ const otherBirds = new OtherBirds();
 const send = delayed(delay, (message: ClientMessage) => {
   if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
 });
-const receive = delayed(delay, showSnapshot);
+const receive = delayed(delay, (message: ServerMessage) => {
+  // A status always arrives before the first snapshot that needs it.
+  if (message.type === "status") status = message;
+  else showSnapshot(message);
+});
 
 watchKeyboard((held) => (keys = held));
 onCheat(() => ownBird?.cheat(150));
@@ -38,39 +50,40 @@ function frame(now: number): void {
   const seconds = Math.max(0, now - lastFrame) / 1000;
   lastFrame = now;
   requestAnimationFrame(frame);
-  if (!latest || !ownBird) return;
+  if (!status || !latest || !ownBird) return;
 
   if (socket.readyState === WebSocket.OPEN) {
     // The server ignores steps while roles are dealt, so do not predict any.
-    const held = latest.phase === "dealing" ? NO_KEYS : keys;
+    const held = status.phase === "dealing" ? NO_KEYS : keys;
     for (const step of ownBird.advance(seconds, held)) send({ type: "input", ...step });
   }
 
   // Two clocks in one picture: you are drawn now, everyone else a moment ago.
-  const { you } = latest;
+  const { you } = status;
   const mine = latest.players.find((player) => player.id === you);
   const everyone = use.interpolation ? otherBirds.at(performance.now()) : latest.players;
   const players = everyone.filter((player) => player.id !== you);
   if (mine) players.push(use.prediction ? { ...mine, ...ownBird.position() } : mine);
 
   const ghost = use.ghost ? mine : undefined;
-  draw(canvas, { players, you, ghost, fellowWreckers: latest.fellowWreckers });
+  draw(canvas, { players, you, ghost, fellowWreckers: status.fellowWreckers });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);
 }
 requestAnimationFrame(frame);
 
-socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as Snapshot));
+socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as ServerMessage));
 
 function showSnapshot(snapshot: Snapshot): void {
+  if (!status) return;
   latest = snapshot;
   otherBirds.add(snapshot, performance.now());
-  showLobby(snapshot);
-  showRole(snapshot);
-  showKnown(snapshot);
-  const count = latest.players.length;
+  showLobby(status);
+  showRole(status, snapshot.tick);
+  showKnown(status, snapshot);
+  const count = status.crew.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
 
-  const mine = snapshot.players.find((player) => player.id === snapshot.you);
+  const mine = snapshot.players.find((player) => player.id === status!.you);
   if (!mine) return;
   ownBird ??= new OwnBird(mine);
   ownBird.correct(mine, snapshot.lastStep);
@@ -92,7 +105,7 @@ invite.addEventListener("click", async () => {
 });
 
 function setStatus(text: string): void {
-  if (status.textContent !== text) status.textContent = text;
+  if (statusLine.textContent !== text) statusLine.textContent = text;
 }
 
 /** The room code is part of the link. Without one, make a new room. */

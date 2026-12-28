@@ -1,6 +1,6 @@
 // The lab: a panel for slowing the network down, to see and film the problem.
 // Add ?lab to the link to open it. Without it, players get the normal game.
-import { BIRDS, type PlayerView, type Snapshot } from "../shared/protocol.ts";
+import { BIRDS, type PlayerView, type Snapshot, type Status } from "../shared/protocol.ts";
 import type { Delay } from "./network.ts";
 
 const panel = document.querySelector<HTMLElement>("#lab")!;
@@ -32,27 +32,27 @@ export function showNumbers(unconfirmed: number, corrections: number): void {
   if (numbers.textContent !== text) numbers.textContent = text;
 }
 
-/** Everything a cheat could read here: each bird's role, and the raw message. */
-export function showKnown(snapshot: Snapshot): void {
+/** Everything a cheat could read here: each bird's role, and the raw messages. */
+export function showKnown(status: Status, snapshot: Snapshot): void {
   if (!isOpen || snapshot.tick % 5 !== 0) return; // four times a second is readable
   const rows = snapshot.players.map((player) => {
     const row = document.createElement("tr");
-    const cells = [BIRDS[player.bird] ?? "Bird", knownRole(snapshot, player)];
+    const cells = [BIRDS[player.bird] ?? "Bird", knownRole(status, player)];
     for (const text of cells) row.insertCell().textContent = text;
     row.className = cells[1] === NOT_SENT ? "secret" : "";
     return row;
   });
   known.querySelector("tbody")!.replaceChildren(...rows);
-  known.querySelector("pre")!.textContent = JSON.stringify(snapshot, null, 1);
+  known.querySelector("pre")!.textContent = JSON.stringify([status, snapshot], null, 1);
 }
 
 const NOT_SENT = "not sent";
 
-function knownRole(snapshot: Snapshot, player: PlayerView): string {
+function knownRole(status: Status, player: PlayerView): string {
   const { id } = player;
-  if (snapshot.phase === "lobby") return "not dealt yet";
-  if (id === snapshot.you) return `${snapshot.role} (you)`;
-  if (snapshot.fellowWreckers.includes(id)) return "wrecker";
+  if (status.phase === "lobby") return "not dealt yet";
+  if (id === status.you) return `${status.role} (you)`;
+  if (status.fellowWreckers.includes(id)) return "wrecker";
   // The type says this cannot be there. A cheat would look anyway, so we do too.
   if ("role" in player) return `${player.role} (leaked!)`;
   return NOT_SENT;

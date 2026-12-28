@@ -3,7 +3,7 @@
 import { OtherBirds } from "../client/interpolate.ts";
 import { OwnBird } from "../client/predict.ts";
 import { addPlayer, addStep, advance, createMatch, type Player } from "../server/match.ts";
-import { viewFor } from "../server/view.ts";
+import { snapshotFor } from "../server/view.ts";
 import type { Keys, PlayerView, Snapshot, Step } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
 
@@ -88,8 +88,8 @@ export function simulate(options: Options): Frame[] {
         shoved = true;
       }
       advance(match);
-      toWalker.send(viewFor(walker, match), nextTick);
-      toWatcher.send(viewFor(watcher, match), nextTick);
+      toWalker.send(snapshotFor(walker, match), nextTick);
+      toWatcher.send(snapshotFor(watcher, match), nextTick);
       nextTick += STEP_SECONDS * 1000;
     }
     toWalker.deliverUntil(ms);

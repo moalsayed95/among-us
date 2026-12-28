@@ -6,11 +6,13 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
 import { createGameServer } from "../server/server.ts";
-import { BIRDS, CLOSE, type Snapshot } from "../shared/protocol.ts";
+import { BIRDS, CLOSE, type ServerMessage, type Snapshot, type Status } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
 
 const PLAYERS = 8;
-type Client = { socket: WebSocket; messages: string[]; latest: Snapshot };
+/** The latest status and snapshot in one: everything this client knows. */
+type Known = Omit<Status, "type"> & Omit<Snapshot, "type">;
+type Client = { socket: WebSocket; messages: string[]; latest: Known };
 
 const server = createGameServer().listen(0);
 await once(server, "listening");
@@ -20,7 +22,7 @@ const clients: Client[] = [];
 for (let i = 0; i < PLAYERS; i++) clients.push(await join());
 const host = clients[0]!;
 host.socket.send('{"type":"start"}');
-await until(() => clients.every((client) => client.latest.role !== null));
+await until(() => clients.every((client) => client.latest.phase === "dealing"));
 
 // Any Keeper can be the cheat, as long as it is not the host. We, the audience,
 // may look at the other players' own messages to see the truth.
@@ -42,7 +44,7 @@ await until(() => cheat.latest.phase === "roaming");
 await walkAround(2);
 
 // 1. Send messages that claim something.
-const before = cheat.latest;
+const before = { ...cheat.latest };
 const keys = { up: false, down: false, left: false, right: false };
 for (const message of [
   { type: "input", number: 1_000, keys, role: "wrecker" },
@@ -68,19 +70,23 @@ result("Join again in a second tab", code === CLOSE.matchRunning, "The match has
 // 3. Search everything that arrived. We list every field we do not expect, so a
 // leak is found even if it is not called "role".
 const expected = {
-  message: "type tick you lastStep phase phaseEndsAt host role fellowWreckers players".split(" "),
+  snapshot: "type tick lastStep players".split(" "),
+  status: "type you phase phaseEndsAt host crew role fellowWreckers".split(" "),
   player: "id bird x y".split(" "),
 };
 const leaks = new Map<string, string>();
+const { you } = cheat.latest;
 for (const text of cheat.messages) {
-  const snapshot = JSON.parse(text) as Snapshot;
-  const extra = Object.keys(snapshot).filter((key) => !expected.message.includes(key));
+  const message = JSON.parse(text) as ServerMessage;
+  const extra = Object.keys(message).filter((key) => !expected[message.type].includes(key));
   if (extra.length > 0) leaks.set("The message", extra.join(", "));
-  if (snapshot.fellowWreckers.length > 0) leaks.set("fellowWreckers", "not empty");
-
-  for (const player of snapshot.players) {
+  if (message.type === "status") {
+    if (message.fellowWreckers.length > 0) leaks.set("fellowWreckers", "not empty");
+    continue;
+  }
+  for (const player of message.players) {
     const fields = Object.entries(player).filter(([key]) => !expected.player.includes(key));
-    if (player.id === snapshot.you || fields.length === 0) continue;
+    if (player.id === you || fields.length === 0) continue;
     const found = fields.map(([key, value]) => (key === "role" ? `role is ${value}` : key));
     leaks.set(BIRDS[player.bird]!, found.join(", "));
   }
@@ -106,12 +112,12 @@ process.exitCode = failed ? 1 : 0;
 async function join(): Promise<Client> {
   const socket = new WebSocket(address);
   const messages: string[] = [];
-  const client = { socket, messages, latest: null as unknown as Snapshot };
+  const client = { socket, messages, latest: {} as Known };
   socket.on("message", (data) => {
     messages.push(data.toString());
-    client.latest = JSON.parse(data.toString()) as Snapshot;
+    Object.assign(client.latest, JSON.parse(data.toString()) as ServerMessage);
   });
-  await until(() => client.latest !== null);
+  await until(() => client.latest.tick !== undefined);
   return client;
 }
 

@@ -2,7 +2,7 @@
 //   npm run birds -- ROOMCODE 3
 // They are ordinary players. They use the same messages as a browser.
 import { WebSocket } from "ws";
-import { isRoomCode, type Keys, MAX_PLAYERS, type Snapshot } from "../shared/protocol.ts";
+import { isRoomCode, type Keys, MAX_PLAYERS, type ServerMessage, type Phase } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
 
 const room = (process.argv[2] ?? "").toUpperCase();
@@ -19,7 +19,7 @@ console.log(`${count} birds are joining room ${room} on port ${port}. Press Ctrl
 
 function addBird(): void {
   const socket = new WebSocket(`ws://localhost:${port}/ws?room=${room}`);
-  let phase: Snapshot["phase"] = "lobby";
+  let phase: Phase = "lobby";
   let number = 0;
   let stepsLeft = 0;
   let keys: Keys | null = null;
@@ -34,7 +34,8 @@ function addBird(): void {
   }, STEP_SECONDS * 1000);
 
   socket.on("message", (data) => {
-    phase = (JSON.parse(data.toString()) as Snapshot).phase;
+    const message = JSON.parse(data.toString()) as ServerMessage;
+    if (message.type === "status") phase = message.phase;
   });
   socket.on("error", (error) => console.error(`Could not connect: ${error.message}`));
   socket.on("close", (_, reason) => {

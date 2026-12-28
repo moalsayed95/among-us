@@ -39,25 +39,40 @@ export type PlayerView = {
   y: number;
 };
 
-/** Server to browser, once per tick. */
+/** Server to browser, 20 times a second: only what changes all the time. */
 export type Snapshot = {
   type: "snapshot";
   tick: number;
-  /** The id of the player this snapshot was built for. */
-  you: string;
   /** The last of your steps that this snapshot includes. */
   lastStep: number;
+  players: PlayerView[];
+};
+
+/** One line of the crew list. */
+export type CrewMember = { id: string; bird: number };
+
+/**
+ * Server to browser, only when something in it changed. It is always the whole
+ * status and never just the difference, so the newest one is all you need.
+ */
+export type Status = {
+  type: "status";
+  /** The id of the player this was built for. */
+  you: string;
   phase: Phase;
   /** The tick at which this phase ends by itself, or null if it does not. */
   phaseEndsAt: number | null;
   /** The id of the player who may start and end the match. */
   host: string;
+  /** Everyone in this match. */
+  crew: CrewMember[];
   /** Your own role, or null in the lobby. */
   role: Role | null;
   /** The ids of the other Wreckers if you are one. Always empty for a Keeper. */
   fellowWreckers: string[];
-  players: PlayerView[];
 };
+
+export type ServerMessage = Snapshot | Status;
 
 export const BIRDS = [
   "Puffin",

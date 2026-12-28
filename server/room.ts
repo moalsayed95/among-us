@@ -11,17 +11,19 @@ import {
   type Player,
   startMatch,
 } from "./match.ts";
-import { viewFor } from "./view.ts";
+import { Post } from "./view.ts";
 
-// If a browser falls this far behind, skip its snapshots instead of queueing
-// them. The next one it receives is complete anyway.
+// If a browser falls this far behind, skip its messages instead of queueing
+// them. The next ones it receives are complete anyway.
 const MAX_WAITING_BYTES = 64 * 1024;
 
 const TICK_MS = STEP_SECONDS * 1000;
 
+type Line = { socket: WebSocket; post: Post };
+
 export class Room {
   #match = createMatch();
-  #sockets = new Map<Player, WebSocket>();
+  #lines = new Map<Player, Line>();
   #timer: NodeJS.Timeout | undefined;
   #nextTick = performance.now();
   #onEmpty: () => void;
@@ -41,7 +43,7 @@ export class Room {
       socket.close(CLOSE.roomFull, "This room is full");
       return;
     }
-    this.#sockets.set(player, socket);
+    this.#lines.set(player, { socket, post: new Post() });
 
     socket.on("message", (data) => {
       const message = parseClientMessage(data.toString());
@@ -53,8 +55,8 @@ export class Room {
 
     socket.on("close", () => {
       this.#match.players.delete(player.id);
-      this.#sockets.delete(player);
-      if (this.#sockets.size === 0) {
+      this.#lines.delete(player);
+      if (this.#lines.size === 0) {
         clearTimeout(this.#timer);
         this.#onEmpty();
       }
@@ -75,9 +77,9 @@ export class Room {
   #tick(): void {
     this.#waitForNextTick();
     advance(this.#match);
-    for (const [player, socket] of this.#sockets) {
+    for (const [player, { socket, post }] of this.#lines) {
       if (socket.bufferedAmount > MAX_WAITING_BYTES) continue;
-      socket.send(JSON.stringify(viewFor(player, this.#match)));
+      for (const message of post.next(player, this.#match)) socket.send(message);
     }
   }
 }
