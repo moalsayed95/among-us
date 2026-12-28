@@ -1,0 +1,104 @@
+// The whole path over real WebSockets: join, press a key, and the other browser
+// sees it.
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
+import { after, before, test } from "node:test";
+import { WebSocket } from "ws";
+import { createGameServer } from "../server/server.ts";
+import { CLOSE, MAX_PLAYERS, type Snapshot } from "../shared/protocol.ts";
+
+const server = createGameServer();
+const open = new Set<WebSocket>();
+let address = "";
+
+before(async () => {
+  server.listen(0);
+  await once(server, "listening");
+  address = `ws://localhost:${(server.address() as AddressInfo).port}/ws`;
+});
+
+after(() => {
+  for (const socket of open) socket.terminate();
+  server.close();
+});
+
+function join(room: string): WebSocket {
+  const socket = new WebSocket(`${address}?room=${room}`);
+  open.add(socket);
+  return socket;
+}
+
+/** Wait for the first snapshot that matches. */
+function snapshotWhere(socket: WebSocket, matches: (s: Snapshot) => boolean): Promise<Snapshot> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("No matching snapshot in 3 s")), 3000);
+    const listen = (data: unknown) => {
+      const snapshot = JSON.parse(String(data)) as Snapshot;
+      if (!matches(snapshot)) return;
+      clearTimeout(timer);
+      socket.off("message", listen);
+      resolve(snapshot);
+    };
+    socket.on("message", listen);
+  });
+}
+
+const press = (keys: object) =>
+  JSON.stringify({
+    type: "input",
+    keys: { up: false, down: false, left: false, right: false, ...keys },
+  });
+
+test("one player moves and the other sees it", async () => {
+  const a = join("MOVE");
+  const b = join("MOVE");
+  const start = await snapshotWhere(a, (s) => s.players.length === 2);
+  const startX = start.players.find((p) => p.id === start.you)!.x;
+
+  a.send(press({ left: true }));
+  const seen = await snapshotWhere(b, (s) =>
+    s.players.some((p) => p.id === start.you && p.x < startX - 20),
+  );
+  assert.notEqual(seen.you, start.you);
+});
+
+test("a browser that claims a position is ignored", async () => {
+  const a = join("CHEAT");
+  const first = await snapshotWhere(a, () => true);
+  a.send(JSON.stringify({ type: "input", x: 1, y: 1 }));
+  a.send(JSON.stringify({ type: "position", x: 1, y: 1 }));
+  const later = await snapshotWhere(a, (s) => s.tick > first.tick + 3);
+  assert.deepEqual(later.players, first.players);
+});
+
+test("rooms do not see each other", async () => {
+  const a = join("ROOM1");
+  const b = join("ROOM2");
+  const [one, two] = await Promise.all([
+    snapshotWhere(a, (s) => s.tick >= 3),
+    snapshotWhere(b, (s) => s.tick >= 3),
+  ]);
+  assert.equal(one.players.length, 1);
+  assert.equal(two.players.length, 1);
+});
+
+test("a player who leaves disappears", async () => {
+  const a = join("LEAVE");
+  const b = join("LEAVE");
+  await snapshotWhere(a, (s) => s.players.length === 2);
+  b.close();
+  await snapshotWhere(a, (s) => s.players.length === 1);
+});
+
+test("a full room turns the next player away", async () => {
+  const birds = Array.from({ length: MAX_PLAYERS }, () => join("FULL"));
+  await snapshotWhere(birds[0]!, (s) => s.players.length === MAX_PLAYERS);
+  const [code] = await once(join("FULL"), "close");
+  assert.equal(code, CLOSE.roomFull);
+});
+
+test("a bad room code is refused", async () => {
+  const [code] = await once(join("no"), "close");
+  assert.equal(code, CLOSE.badRoom);
+});

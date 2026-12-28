@@ -1,0 +1,25 @@
+{
+  "name": "wrecklight",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.ts",
+    "build": "esbuild client/main.ts --bundle --format=esm --minify --outfile=dist/client.js",
+    "start": "node server/main.ts",
+    "check": "tsc",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

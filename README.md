@@ -5,3 +5,13 @@ An original multiplayer social deduction game set on a stormy lighthouse island,
 ## Chapters
 
 1. [System design](docs/01-system-design/README.md)
+2. [Two players moving online](docs/02-two-players-online/README.md)
+
+## Run it
+
+```sh
+npm install
+npm run dev
+```
+
+Then open <http://localhost:3000>.
