@@ -5,7 +5,10 @@ import { WebSocketServer } from "ws";
 import { CLOSE, isRoomCode, parseHello } from "../shared/protocol.ts";
 import { Room } from "./room.ts";
 
-const MAX_ROOMS = 100;
+// `npm run load` counted 100 full rooms before one process fell behind, on a slow
+// machine. A server that is full says so. One that is overloaded spoils every match
+// it has, so stop well before that.
+const MAX_ROOMS = 60;
 const HEARTBEAT_MS = 15_000;
 /** Whoever connects and says nothing only takes up space. */
 const HELLO_MS = 5000;
@@ -20,7 +23,7 @@ const FILES: Record<string, { file: URL; type: string }> = {
   "/fonts/figtree.woff2": { file: new URL("../client/fonts/figtree.woff2", import.meta.url), type: "font/woff2" },
 };
 
-export function createGameServer(): Server {
+export function createGameServer(maxRooms = MAX_ROOMS): Server {
   const rooms = new Map<string, Room>();
 
   const http = createServer(async (request, response) => {
@@ -72,7 +75,7 @@ export function createGameServer(): Server {
 
       let room = rooms.get(code);
       if (!room) {
-        if (rooms.size >= MAX_ROOMS) {
+        if (rooms.size >= maxRooms) {
           socket.close(CLOSE.serverFull, "The server is full");
           return;
         }

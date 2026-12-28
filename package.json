@@ -12,6 +12,7 @@
     "start": "node server/main.ts",
     "birds": "node scripts/birds.ts",
     "watch": "node scripts/watch.ts",
+    "load": "node scripts/load.ts",
     "cheat": "node scripts/cheat.ts",
     "check": "tsc",
     "test": "node --test \"test/*.test.ts\""
