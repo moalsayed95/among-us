@@ -9,8 +9,14 @@ export type Keys = {
   right: boolean;
 };
 
-/** Browser to server. */
-export type ClientMessage = { type: "input"; keys: Keys };
+/**
+ * One step of walking: these keys, held for one tick. Steps are numbered from 1,
+ * so the server can say which ones it has done.
+ */
+export type Step = { number: number; keys: Keys };
+
+/** Browser to server, once per step. A bird that stands still sends nothing. */
+export type ClientMessage = { type: "input" } & Step;
 
 /** What one player is allowed to know about a player on the island. */
 export type PlayerView = {
@@ -27,6 +33,8 @@ export type Snapshot = {
   tick: number;
   /** The id of the player this snapshot was built for. */
   you: string;
+  /** The last of your steps that this snapshot includes. */
+  lastStep: number;
   players: PlayerView[];
 };
 
@@ -67,6 +75,9 @@ export function parseClientMessage(text: string): ClientMessage | null {
 
   if (!isObject(data) || data.type !== "input" || !isObject(data.keys)) return null;
 
+  const { number } = data;
+  if (typeof number !== "number" || !Number.isSafeInteger(number) || number < 1) return null;
+
   const { up, down, left, right } = data.keys;
   if (
     typeof up !== "boolean" ||
@@ -76,7 +87,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
   ) {
     return null;
   }
-  return { type: "input", keys: { up, down, left, right } };
+  return { type: "input", number, keys: { up, down, left, right } };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

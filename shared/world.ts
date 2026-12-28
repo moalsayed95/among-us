@@ -5,6 +5,7 @@ import type { Keys } from "./protocol.ts";
 export type Point = { x: number; y: number };
 
 export const TICKS_PER_SECOND = 20;
+export const STEP_SECONDS = 1 / TICKS_PER_SECOND;
 export const WALK_SPEED = 260; // world units per second
 
 export const WORLD = { width: 1600, height: 900 };

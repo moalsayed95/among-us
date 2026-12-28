@@ -1,9 +1,10 @@
 // The browser side: send which keys are held, draw what the server says.
-import { type ClientMessage, isRoomCode, type Snapshot } from "../shared/protocol.ts";
+import { type ClientMessage, isRoomCode, type Keys, type Snapshot } from "../shared/protocol.ts";
 import { draw } from "./draw.ts";
 import { watchKeyboard } from "./keyboard.ts";
 import { delay } from "./lab.ts";
 import { delayed } from "./network.ts";
+import { OwnBird } from "./predict.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#game")!;
 const status = document.querySelector<HTMLElement>("#status")!;
@@ -14,6 +15,8 @@ const scheme = location.protocol === "https:" ? "wss" : "ws";
 const socket = new WebSocket(`${scheme}://${location.host}/ws?room=${room}`);
 
 let latest: Snapshot | null = null;
+let keys: Keys = { up: false, down: false, left: false, right: false };
+const ownBird = new OwnBird();
 
 // Both directions go through the lab's delay, which is zero in a normal game.
 const send = delayed(delay, (message: ClientMessage) => {
@@ -21,9 +24,19 @@ const send = delayed(delay, (message: ClientMessage) => {
 });
 const receive = delayed(delay, showSnapshot);
 
-socket.addEventListener("open", () => {
-  watchKeyboard((keys) => send({ type: "input", keys }));
-});
+watchKeyboard((held) => (keys = held));
+
+let lastFrame = performance.now();
+function frame(now: number): void {
+  const seconds = Math.max(0, now - lastFrame) / 1000;
+  lastFrame = now;
+  if (latest && socket.readyState === WebSocket.OPEN) {
+    for (const step of ownBird.advance(seconds, keys)) send({ type: "input", ...step });
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
 socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as Snapshot));
 
 // Draw exactly what arrives, 20 times a second. It looks a little jerky, and
