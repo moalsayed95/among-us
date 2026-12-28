@@ -1,6 +1,6 @@
 {
   "name": "wrecklight",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,6 +12,8 @@
     "start": "node server/main.ts",
     "birds": "node scripts/birds.ts",
     "watch": "node scripts/watch.ts",
+    "harbour": "node scripts/harbour.ts",
+    "load": "node scripts/load.ts",
     "cheat": "node scripts/cheat.ts",
     "check": "tsc",
     "test": "node --test \"test/*.test.ts\""

@@ -9,7 +9,8 @@ const heading = screen.querySelector("h2")!;
 const next = document.querySelector<HTMLElement>("#fate-next")!;
 
 const SHOW_MS = 4500;
-let wasAlive = true;
+/** Null until the first status. After a reload, an Echo is not told again. */
+let wasAlive: boolean | null = null;
 /** Set until the screen is shown. After a vote, that is when the boat has left. */
 let title: string | null = null;
 

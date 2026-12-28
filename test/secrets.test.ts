@@ -7,6 +7,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { addPlayer, addStep, advance, createMatch, startMatch } from "../server/match.ts";
+import { comeBack, goAway } from "../server/away.ts";
 import { startWork } from "../server/jobs.ts";
 import { nextStep } from "../shared/jobs.ts";
 import { TIDE_TICKS } from "../shared/tide.ts";
@@ -16,8 +17,11 @@ import type { ServerMessage, Status } from "../shared/protocol.ts";
 const PLAYERS = 8;
 const TICKS = TIDE_TICKS - 1; // until the lamp is read for the first time
 
-/** Play a match with these Wreckers. Returns every message each player got. */
-function play(wreckers: number[], ticks = TICKS): string[][] {
+/**
+ * Play a match with these Wreckers. Returns every message each player got. With
+ * `reloads`, somebody loses the connection every second and comes back a second later.
+ */
+function play(wreckers: number[], ticks = TICKS, reloads = false): string[][] {
   const match = createMatch();
   const players = Array.from({ length: PLAYERS }, () => addPlayer(match)!);
   let seed = 7; // the same jobs and the same walks in every match
@@ -40,6 +44,13 @@ function play(wreckers: number[], ticks = TICKS): string[][] {
       const keys = { up: random() < 0.4, down: random() < 0.4, left: random() < 0.4, right: random() < 0.4 };
       addStep(player, { number, keys });
     }
+    if (reloads && number % 20 === 0) {
+      const who = (number / 20) % PLAYERS;
+      const back = (who + PLAYERS - 1) % PLAYERS;
+      goAway(match, players[who]!);
+      if (players[back]!.awaySince !== null) comeBack(players[back]!);
+      posts[back] = new Post(); // a new connection has been told nothing yet
+    }
     advance(match);
     players.forEach((player, i) => received[i]!.push(...posts[i]!.next(player, match)));
   }
@@ -53,6 +64,13 @@ test("a Keeper receives the same bytes whoever the Wreckers are", () => {
     for (let b = a + 1; b < PLAYERS; b++) {
       assert.deepEqual(play([a, b])[keeper], before, `Wreckers ${a} and ${b}`);
     }
+  }
+});
+
+test("losing the connection and coming back teaches a Keeper nothing", () => {
+  const before = play([1, 2], TICKS, true)[0];
+  for (const wreckers of [[1, 7], [3, 4], [5, 6], [2, 7]]) {
+    assert.deepEqual(play(wreckers, TICKS, true)[0], before, `Wreckers ${wreckers}`);
   }
 });
 

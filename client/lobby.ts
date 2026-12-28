@@ -94,8 +94,8 @@ export function showLobby(status: Status): void {
   else if (isHost) setText(text, `Ready when you are. ${wreckers}.`);
   else setText(text, `The ${host} starts the match. ${wreckers}.`);
 
-  row.show(status.crew, MAX_PLAYERS, ({ id }) => {
-    const notes = [id === status.you && "You", id === status.host && "Host"];
+  row.show(status.crew, MAX_PLAYERS, ({ id, away }) => {
+    const notes = [id === status.you && "You", id === status.host && "Host", away && "Away"];
     return { note: notes.filter(Boolean).join(", "), className: id === status.you ? "you" : "" };
   });
 }

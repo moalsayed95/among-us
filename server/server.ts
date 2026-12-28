@@ -2,11 +2,16 @@
 import { readFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { WebSocketServer } from "ws";
-import { CLOSE, isRoomCode } from "../shared/protocol.ts";
+import { CLOSE, isRoomCode, parseHello } from "../shared/protocol.ts";
 import { Room } from "./room.ts";
 
-const MAX_ROOMS = 100;
+// `npm run load` counted 100 full rooms before one process fell behind, on a slow
+// machine. A server that is full says so. One that is overloaded spoils every match
+// it has, so stop well before that.
+const MAX_ROOMS = Number(process.env.MAX_ROOMS ?? 60);
 const HEARTBEAT_MS = 15_000;
+/** Whoever connects and says nothing only takes up space. */
+const HELLO_MS = 5000;
 
 // A fixed list. We never turn a URL into a file path, so nobody can ask for
 // a file that is not on it.
@@ -18,7 +23,7 @@ const FILES: Record<string, { file: URL; type: string }> = {
   "/fonts/figtree.woff2": { file: new URL("../client/fonts/figtree.woff2", import.meta.url), type: "font/woff2" },
 };
 
-export function createGameServer(): Server {
+export function createGameServer(maxRooms = MAX_ROOMS): Server {
   const rooms = new Map<string, Room>();
 
   const http = createServer(async (request, response) => {
@@ -58,16 +63,27 @@ export function createGameServer(): Server {
       return;
     }
 
-    let room = rooms.get(code);
-    if (!room) {
-      if (rooms.size >= MAX_ROOMS) {
-        socket.close(CLOSE.serverFull, "The server is full");
+    const patience = setTimeout(() => socket.close(CLOSE.noHello, "Nobody said hello"), HELLO_MS);
+    socket.once("close", () => clearTimeout(patience));
+    socket.once("message", (data) => {
+      clearTimeout(patience);
+      const hello = parseHello(data.toString());
+      if (!hello) {
+        socket.close(CLOSE.noHello, "Nobody said hello");
         return;
       }
-      room = new Room(() => rooms.delete(code));
-      rooms.set(code, room);
-    }
-    room.join(socket);
+
+      let room = rooms.get(code);
+      if (!room) {
+        if (rooms.size >= maxRooms) {
+          socket.close(CLOSE.serverFull, "The server is full");
+          return;
+        }
+        room = new Room(() => rooms.delete(code));
+        rooms.set(code, room);
+      }
+      room.join(socket, hello.seat);
+    });
   });
 
   // A laptop that goes to sleep never says goodbye. Ping everyone, and drop
@@ -83,7 +99,11 @@ export function createGameServer(): Server {
       else socket.ping();
     }
   }, HEARTBEAT_MS);
-  http.on("close", () => clearInterval(heartbeat));
+  http.on("close", () => {
+    clearInterval(heartbeat);
+    // A room keeps its seats for a while, even when everybody is away.
+    for (const room of rooms.values()) room.stop();
+  });
 
   return http;
 }

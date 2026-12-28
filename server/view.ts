@@ -58,10 +58,13 @@ export function statusFor(viewer: Player, match: Match): Status {
     phase: match.phase,
     phaseEndsAt: match.phaseEndsAt,
     host: hostOf(match)?.id ?? viewer.id,
-    crew: [...match.players.values()].map(({ id, bird }) => ({
+    // Who has lost the connection is no secret while everyone stands together. On
+    // the island it would tell the Wreckers which bird cannot run.
+    crew: [...match.players.values()].map(({ id, bird, awaySince }) => ({
       id,
       bird,
       missing: match.missing.has(id),
+      ...(awaySince !== null && match.phase !== "roaming" && { away: true }),
     })),
     role: viewer.role,
     fellowWreckers,

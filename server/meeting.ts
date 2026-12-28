@@ -7,7 +7,7 @@ import {
   VERDICT_TICKS,
   VOTE_TICKS,
 } from "../shared/meeting.ts";
-import type { Verdict } from "../shared/protocol.ts";
+import type { Said, Verdict } from "../shared/protocol.ts";
 import { startingPlace } from "../shared/world.ts";
 import { stopWork } from "./jobs.ts";
 import type { Match, Player } from "./match.ts";
@@ -24,6 +24,8 @@ export type Meeting = {
   /** Private until the verdict: who voted for whom. Null is a vote for nobody. */
   votes: Map<string, string | null>;
   verdict: Verdict | null;
+  /** What was said, and who heard it. */
+  talk: { said: Said; heardBy: Set<string> }[];
 };
 
 export const livingIn = (match: Match): Player[] =>
@@ -48,7 +50,7 @@ export function ring(match: Match, by: Player): boolean {
 }
 
 function gather(match: Match, caller: Player, lantern: string | null): void {
-  match.meeting = { caller: caller.id, lantern, ready: new Set(), votes: new Map(), verdict: null };
+  match.meeting = { caller: caller.id, lantern, ready: new Set(), votes: new Map(), verdict: null, talk: [] };
   match.phase = "meeting";
   match.phaseEndsAt = match.tick + TALK_TICKS;
 

@@ -90,7 +90,7 @@ test("when the server moves you, the picture follows without a jump", () => {
 
 test("a cheat who edits the position in the browser is pulled back", () => {
   const start = { x: 1300, y: 1570 };
-  const bird = new OwnBird(start);
+  const bird = new OwnBird(start, 0);
   bird.cheat(150);
   assert.equal(bird.position().x, 1450);
   bird.correct(start, 0, "low");

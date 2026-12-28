@@ -2,7 +2,7 @@
 // in the order in which it arrived. (The only way out is view.ts.)
 import type { ClientMessage, Said } from "../shared/protocol.ts";
 import { startWork, stopWork } from "./jobs.ts";
-import { addStep, endMatch, type Match, type Player, startMatch } from "./match.ts";
+import { addStep, endMatch, type Match, type Player, removePlayer, startMatch } from "./match.ts";
 import { readyToVote, report, ring, vote } from "./meeting.ts";
 import { sabotage } from "./sabotage.ts";
 import { strike } from "./strike.ts";
@@ -46,6 +46,9 @@ export function act(match: Match, player: Player, message: ClientMessage): Said 
       break;
     case "end":
       endMatch(match, player);
+      break;
+    case "leave":
+      removePlayer(match, player);
       break;
   }
   return null;

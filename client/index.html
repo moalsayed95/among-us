@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <p id="notice" role="alert" hidden><span></span><button type="button" class="main">Try again</button></p>
+    <p id="notice" role="alert" hidden><span></span><b aria-hidden="true"></b><button type="button" class="main"></button></p>
     <section id="lab" aria-label="Network lab" hidden>
       <label>Round trip <input id="lag" type="range" min="0" max="500" step="10" value="150" /><output for="lag"></output></label>
       <label>Jitter <input id="jitter" type="range" min="0" max="100" step="5" value="20" /><output for="jitter"></output></label>
@@ -18,6 +18,7 @@
       <label><input id="ghost" type="checkbox" checked /> Show the server's position</label>
       <label><input id="dark" type="checkbox" checked /> Draw the dark</label>
       <button id="cheat" type="button">Cheat: jump ahead</button>
+      <button id="cut" type="button">Cut the connection for 5 s</button>
       <span id="numbers"></span>
     </section>
     <main>

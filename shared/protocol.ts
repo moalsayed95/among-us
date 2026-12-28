@@ -19,8 +19,15 @@ export type Keys = {
 export type Step = { number: number; keys: Keys };
 
 /**
+ * The first message on every connection. A new player has no seat yet. Someone
+ * who comes back shows the secret that came with theirs.
+ */
+export type Hello = { type: "hello"; seat: string | null };
+
+/**
  * Browser to server. "input" goes once per step, and a bird that stands still
  * sends nothing. "start" and "end" only count when they come from the host.
+ * "leave" gives up your seat. A connection that is only lost does not.
  * "work" says that the player holds the key, not that anything is finished.
  * "strike" does not say whom, and "sabotage" does not say where.
  */
@@ -35,7 +42,8 @@ export type ClientMessage =
   | { type: "vote"; for: string | null }
   | { type: "say"; text: string }
   | { type: "start" }
-  | { type: "end" };
+  | { type: "end" }
+  | { type: "leave" };
 
 /** Where a match is. The server moves it along, browsers only show it. */
 export type Phase = "lobby" | "dealing" | "roaming" | "meeting" | "voting" | "verdict" | "over";
@@ -75,8 +83,11 @@ export type Snapshot = {
   players: PlayerView[];
 };
 
-/** One line of the crew list. `missing` only changes at a roll call. */
-export type CrewMember = { id: string; bird: number; missing: boolean };
+/**
+ * One line of the crew list. `missing` only changes at a roll call. `away` is there
+ * while the connection is lost, but never while birds roam the island.
+ */
+export type CrewMember = { id: string; bird: number; missing: boolean; away?: true };
 
 export type Verdict = {
   /** Who is rowed off the island, or null for nobody. */
@@ -142,7 +153,19 @@ export type Status = {
 /** Server to browser, once, when a bird says something in a meeting. */
 export type Said = { type: "said"; from: string; text: string; echo?: true };
 
-export type ServerMessage = Snapshot | Status | Said;
+/**
+ * Server to browser, first of all. The secret is the only proof that this bird is
+ * yours, so nobody else ever receives it. That is why it is not in the status.
+ */
+export type Seat = { type: "seat"; secret: string };
+
+/**
+ * Server to browser, when a player comes back during a meeting: what this player
+ * has heard so far. It replaces what the browser shows, so nothing appears twice.
+ */
+export type Talk = { type: "talk"; lines: Said[] };
+
+export type ServerMessage = Seat | Snapshot | Status | Said | Talk;
 
 export const BIRDS = [
   "Puffin",
@@ -171,6 +194,8 @@ export const CLOSE = {
   roomFull: 4001,
   serverFull: 4002,
   matchRunning: 4003,
+  noHello: 4004,
+  movedAway: 4005,
 } as const;
 
 export function isRoomCode(code: string): boolean {
@@ -183,14 +208,8 @@ export function isRoomCode(code: string): boolean {
  * Returns null for anything that is not a valid message.
  */
 export function parseClientMessage(text: string): ClientMessage | null {
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    return null;
-  }
-
-  if (!isObject(data)) return null;
+  const data = parseObject(text);
+  if (!data) return null;
   switch (data.type) {
     case "start":
     case "end":
@@ -198,6 +217,7 @@ export function parseClientMessage(text: string): ClientMessage | null {
     case "report":
     case "ring":
     case "ready":
+    case "leave":
       return { type: data.type };
     case "vote":
       return typeof data.for === "string" || data.for === null
@@ -232,6 +252,21 @@ export function parseClientMessage(text: string): ClientMessage | null {
     return null;
   }
   return { type: "input", number, keys: { up, down, left, right } };
+}
+
+export function parseHello(text: string): Hello | null {
+  const data = parseObject(text);
+  if (data?.type !== "hello") return null;
+  return { type: "hello", seat: typeof data.seat === "string" ? data.seat : null };
+}
+
+function parseObject(text: string): Record<string, unknown> | null {
+  try {
+    const data: unknown = JSON.parse(text);
+    return isObject(data) ? data : null;
+  } catch {
+    return null;
+  }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

@@ -3,7 +3,7 @@
 // They are ordinary players over ordinary connections. Start them before or after
 // you open the page. They wait outside until a person is there to be the host.
 import { WebSocket } from "ws";
-import { isRoomCode, MAX_PLAYERS, type ServerMessage } from "../shared/protocol.ts";
+import { type ClientMessage, type Hello, isRoomCode, MAX_PLAYERS, type ServerMessage } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/ticks.ts";
 import { Brain } from "./brain.ts";
 
@@ -29,9 +29,11 @@ function addBird(): void {
   let id = "";
   joining += 1;
 
+  const send = (message: Hello | ClientMessage) => socket.send(JSON.stringify(message));
+  socket.on("open", () => send({ type: "hello", seat: null }));
   const timer = setInterval(() => {
     if (socket.readyState !== WebSocket.OPEN) return;
-    for (const message of brain.act()) socket.send(JSON.stringify(message));
+    for (const message of brain.act()) send(message);
   }, STEP_SECONDS * 1000);
 
   socket.on("message", (data) => {
@@ -45,10 +47,11 @@ function addBird(): void {
     }
 
     // Only a person should start a match, so a bird that would be the host leaves.
-    // With no people left, all birds leave, or a reload would find the door closed.
+    // With no people left, all birds leave. They say so, because the room would
+    // keep the seat of a bird that only disappears.
     const isAlone = status.crew.every((member) => ours.has(member.id));
     const isOver = status.phase === "lobby" || status.phase === "over";
-    if (isAlone || (isOver && status.host === id)) socket.close();
+    if (isAlone || (isOver && status.host === id)) send({ type: "leave" });
     else if (status.phase === "lobby" && ours.size + joining < count) addBird();
   });
   socket.on("error", () => {}); // "close" follows

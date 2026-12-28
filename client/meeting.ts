@@ -6,6 +6,7 @@ import {
   type CrewMember,
   type Said,
   type Status,
+  type Talk,
 } from "../shared/protocol.ts";
 import { TICKS_PER_SECOND } from "../shared/ticks.ts";
 import { coatOf, drawBird } from "./art/bird.ts";
@@ -103,7 +104,7 @@ function showRoll(status: Status): void {
 }
 
 function rowFor(member: CrewMember, status: Status, canVote: boolean): HTMLElement {
-  const { id, bird, missing } = member;
+  const { id, bird, missing, away } = member;
   const { ready, voted, verdict } = status.meeting!;
   const row = document.createElement("button");
   row.type = "button";
@@ -122,6 +123,7 @@ function rowFor(member: CrewMember, status: Status, canVote: boolean): HTMLEleme
     if (missing && verdict.rowed !== id) note.textContent = "missing";
   } else if (missing) note.textContent = "missing";
   else if (chosen === id) note.textContent = "press again";
+  else if (away) note.textContent = "lost the connection";
   else if (voted.includes(id)) note.textContent = "has voted";
   else if (ready.includes(id) && status.phase === "meeting") note.textContent = "ready";
   if (yourVote === id && !verdict) note.textContent = "your vote";
@@ -170,6 +172,16 @@ function showVerdict({ meeting }: Status): void {
 
 export function hearSaid(said: Said): void {
   bubbles.set(said.from, { text: said.text, until: performance.now() + BUBBLE_MS });
+  write(said);
+}
+
+/** You are back: write down what you had heard, without saying it all again. */
+export function hearAgain({ lines }: Talk): void {
+  talk.replaceChildren();
+  for (const said of lines) write(said);
+}
+
+function write(said: Said): void {
   const line = document.createElement("p");
   const bird = latest?.crew.find((member) => member.id === said.from)?.bird ?? 0;
   if (said.echo) line.className = "echo";

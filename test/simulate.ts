@@ -70,7 +70,7 @@ export function simulate(options: Options): Frame[] {
   const toWalker = wire<Snapshot>((snapshot) => {
     walkerLatest = snapshot;
     const mine = find(snapshot, walker);
-    ownBird ??= new OwnBird(mine);
+    ownBird ??= new OwnBird(mine, snapshot.lastStep);
     ownBird.correct(mine, snapshot.lastStep, tideAt(snapshot.tick));
   });
   const toWatcher = wire<Snapshot>((snapshot, ms) => {
