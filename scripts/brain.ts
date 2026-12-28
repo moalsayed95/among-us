@@ -70,7 +70,7 @@ export class Brain {
   hear(message: ServerMessage): void {
     if (message.type === "status") this.#news(message);
     else if (message.type === "snapshot") this.#snapshot = message;
-    else this.#listen(message);
+    else if (message.type === "said") this.#listen(message);
   }
 
   /** Called once per tick. Returns what this bird does now. */
@@ -285,7 +285,9 @@ export class Brain {
     const near = 8; // less than one step
     const keys = { ...STILL, left: dx < -near, right: dx > near, up: dy < -near, down: dy > near };
     if (!keys.left && !keys.right && !keys.up && !keys.down) return [];
-    return [{ type: "input", number: ++this.#number, keys }];
+    // A bird that came back counts on from the last step the server knows.
+    this.#number = Math.max(this.#number, this.#snapshot!.lastStep) + 1;
+    return [{ type: "input", number: this.#number, keys }];
   }
 
   // ---- In a meeting ----

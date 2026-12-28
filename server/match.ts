@@ -15,6 +15,7 @@ import {
 } from "../shared/protocol.ts";
 import { type Tide, tideAt } from "../shared/tide.ts";
 import { ashore, move, STEP_SECONDS, startingPlace, TICKS_PER_SECOND } from "../shared/world.ts";
+import { clearSeats } from "./away.ts";
 import { dealJobs, keepWorking, readLamp } from "./jobs.ts";
 import { countVotes, leaveMeeting, type Meeting, restBell, startVoting } from "./meeting.ts";
 import { dealRoles, type Pick } from "./roles.ts";
@@ -43,6 +44,8 @@ export type Player = {
   bird: number;
   x: number;
   y: number;
+  /** The tick at which this player's connection was lost, or null while it is there. */
+  awaySince: number | null;
   /** Private: the secret this whole game is about. Null in the lobby. */
   role: Role | null;
   /** False once this bird is an Echo. */
@@ -167,6 +170,7 @@ export function addPlayer(match: Match): Player | null {
     ...startingPlace(bird, MAX_PLAYERS),
     ...NEWCOMER,
     jobs: [],
+    awaySince: null,
     waiting: [],
     lastStep: 0,
     allowance: 0,
@@ -175,7 +179,7 @@ export function addPlayer(match: Match): Player | null {
   return player;
 }
 
-/** Someone closed the page. The match goes on without them. */
+/** Someone left for good. The match goes on without them. */
 export function removePlayer(match: Match, player: Player): void {
   match.players.delete(player.id);
   leaveMeeting(match, player.id);
@@ -215,6 +219,7 @@ export function startRound(match: Match): void {
 /** Advance the match by one tick: 1/20 of a second. */
 export function advance(match: Match): void {
   match.tick += 1;
+  clearSeats(match);
   if (match.phaseEndsAt !== null && match.tick >= match.phaseEndsAt) nextPhase(match);
   const tide = tideAt(match.tick);
   const turned = tide !== tideAt(match.tick - 1);
@@ -236,7 +241,7 @@ export function advance(match: Match): void {
 }
 
 /** Count the waiting steps as done, without doing them. */
-function standStill(player: Player): void {
+export function standStill(player: Player): void {
   player.lastStep = player.waiting.at(-1)?.number ?? player.lastStep;
   player.waiting = [];
   player.allowance = 0;

@@ -12,7 +12,7 @@ const BIG_JUMP = 200;
 export class OwnBird {
   /** Steps we sent that no snapshot has included yet. */
   #unconfirmed: Step[] = [];
-  #lastNumber = 0;
+  #lastNumber: number;
   /** How far the picture still is from where the bird really is. */
   #blend: Point = { x: 0, y: 0 };
   /** How often the server has disagreed with us. Shown in the lab. */
@@ -23,7 +23,12 @@ export class OwnBird {
   /** How far we are into the current step, in seconds, or null when standing. */
   #intoStep: number | null = null;
 
-  constructor(start: Point) {
+  /**
+   * After a reload the server has already done many steps of this bird. Count on
+   * from there: it would ignore a second step number 1.
+   */
+  constructor(start: Point, lastStep: number) {
+    this.#lastNumber = lastStep;
     this.#from = start;
     this.#to = start;
   }

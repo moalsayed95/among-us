@@ -1,6 +1,7 @@
 // The browser side: walk your own bird, send its steps, and draw everyone.
 import {
   type ClientMessage,
+  type Hello,
   isRoomCode,
   type Keys,
   type ServerMessage,
@@ -23,6 +24,7 @@ import { delayed } from "./network.ts";
 import { drawOver, showOver } from "./over.ts";
 import { OwnBird } from "./predict.ts";
 import { showRole } from "./roles.ts";
+import { keepSeat, mySeat } from "./seat.ts";
 import { playSounds } from "./sounds.ts";
 import { showTide } from "./tide.ts";
 
@@ -48,7 +50,8 @@ const send = delayed(delay, (message: ClientMessage) => {
 });
 const receive = delayed(delay, (message: ServerMessage) => {
   // A status always arrives before the first snapshot that needs it.
-  if (message.type === "status") status = message;
+  if (message.type === "seat") keepSeat(room, message.secret);
+  else if (message.type === "status") status = message;
   else if (message.type === "said") hearSaid(message);
   else showSnapshot(message);
 });
@@ -114,6 +117,9 @@ function frame(now: number): void {
 }
 requestAnimationFrame(frame);
 
+socket.addEventListener("open", () => {
+  socket.send(JSON.stringify({ type: "hello", seat: mySeat(room) } satisfies Hello));
+});
 socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as ServerMessage));
 
 function showSnapshot(snapshot: Snapshot): void {
@@ -134,7 +140,7 @@ function showSnapshot(snapshot: Snapshot): void {
 
   const mine = snapshot.players.find((player) => player.id === status!.you);
   if (!mine) return;
-  ownBird ??= new OwnBird(mine);
+  ownBird ??= new OwnBird(mine, snapshot.lastStep);
   ownBird.correct(mine, snapshot.lastStep, tideAt(snapshot.tick));
 }
 

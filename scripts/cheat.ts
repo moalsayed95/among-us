@@ -94,7 +94,7 @@ result(
 );
 
 // 3. Come in again through another tab, to watch or to get a second role.
-const late = new WebSocket(address);
+const late = open();
 const [code] = await once(late, "close");
 result("Join again in a second tab", code === CLOSE.matchRunning, "The match has started, so the door is closed.");
 
@@ -121,6 +121,7 @@ result(
 // 5. Search everything that arrived. We list every field we do not expect, so a
 // leak is found even if it is not called "role".
 const expected = {
+  seat: "type secret".split(" "),
   snapshot: "type tick lastStep players".split(" "),
   said: "type from text".split(" "),
   status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt sabotageReadyAt emergency lanterns bellReadyAt meeting outcome jobs work lamp".split(" "),
@@ -132,7 +133,7 @@ for (const text of cheat.messages) {
   const message = JSON.parse(text) as ServerMessage;
   const extra = Object.keys(message).filter((key) => !expected[message.type].includes(key));
   if (extra.length > 0) leaks.set("The message", extra.join(", "));
-  if (message.type === "said") continue;
+  if (message.type === "said" || message.type === "seat") continue;
   if (message.type === "status") {
     if (message.outcome) leaks.set("outcome", "roles before the end");
     if (message.sabotageReadyAt !== null) leaks.set("sabotageReadyAt", "only Wreckers wait for that");
@@ -164,8 +165,15 @@ for (const { socket } of clients) socket.terminate();
 server.close();
 process.exitCode = failed ? 1 : 0;
 
-async function join(): Promise<Client> {
+/** Every connection begins with a hello. */
+function open(seat: string | null = null): WebSocket {
   const socket = new WebSocket(address);
+  socket.on("open", () => socket.send(JSON.stringify({ type: "hello", seat })));
+  return socket;
+}
+
+async function join(): Promise<Client> {
+  const socket = open();
   const messages: string[] = [];
   const client = { socket, messages, latest: {} as Known, snapshots: [] as Client["snapshots"] };
   socket.on("message", (data) => {
