@@ -74,6 +74,10 @@ export function playSounds(status: Status, { tick, players }: Snapshot): void {
   if (last.status === status) return;
 
   if (status.meeting && !last.status.meeting) bell(status.meeting.lantern ? 4 : 2);
+  if (status.outcome && !last.status.outcome) {
+    const notes = status.outcome.winner === "keeper" ? [392, 494, 587, 784] : [330, 311, 247, 165];
+    notes.forEach((note, i) => tone(note, 0.9, 0.14, i * 0.2));
+  }
   const voted = (s: Status) => s.meeting?.voted.length ?? 0;
   if (voted(status) > voted(last.status)) tone(520, 0.09, 0.2, 0, 0.6);
 

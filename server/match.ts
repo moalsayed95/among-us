@@ -7,6 +7,7 @@ import {
   type Lantern,
   MAX_PLAYERS,
   MIN_PLAYERS,
+  type Outcome,
   type Phase,
   type Role,
   type Step,
@@ -17,6 +18,7 @@ import { dealJobs, keepWorking, readLamp } from "./jobs.ts";
 import { countVotes, leaveMeeting, type Meeting, restBell, startVoting } from "./meeting.ts";
 import { dealRoles, type Pick } from "./roles.ts";
 import { restWreckers } from "./strike.ts";
+import { endIfWon } from "./winning.ts";
 
 /** How long everyone stands still to read their role. */
 export const DEALING_TICKS = 5 * TICKS_PER_SECOND;
@@ -71,6 +73,7 @@ export type Match = {
   missing: Set<string>;
   bellReadyAt: number;
   meeting: Meeting | null;
+  outcome: Outcome | null;
   /** What everyone knows about the lamp: the count when the tide last turned. */
   lamp: { done: number; total: number };
 };
@@ -86,6 +89,7 @@ export function createMatch(): Match {
     missing: new Set(),
     bellReadyAt: 0,
     meeting: null,
+    outcome: null,
     lamp: { done: 0, total: 0 },
   };
 }
@@ -121,7 +125,7 @@ export function startMatch(match: Match, by: Player, pick: Pick = randomInt): bo
   return true;
 }
 
-/** Back to the lobby. Chapter 5 adds winning and losing, which come before this. */
+/** Back to the lobby, to play again or to stop a match halfway. */
 export function endMatch(match: Match, by: Player): boolean {
   if (by !== hostOf(match) || match.phase === "lobby") return false;
   match.phase = "lobby";
@@ -132,6 +136,7 @@ export function endMatch(match: Match, by: Player): boolean {
   match.lanterns = [];
   match.missing.clear();
   match.meeting = null;
+  match.outcome = null;
   return true;
 }
 
@@ -208,6 +213,7 @@ export function advance(match: Match): void {
     if (player.waiting.length > COMFORTABLE_QUEUE) walk(player, tide);
     keepWorking(match, player);
   }
+  if (match.phase === "roaming") endIfWon(match);
   if (!turned) return;
   for (const lantern of match.lanterns) Object.assign(lantern, ashore(lantern, tide));
   if (match.phase !== "lobby") readLamp(match);

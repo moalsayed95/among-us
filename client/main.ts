@@ -18,6 +18,7 @@ import { showFate } from "./fate.ts";
 import { onHostButton, showLobby } from "./lobby.ts";
 import { bubblesNow, hearSaid, onMeeting, showMeeting } from "./meeting.ts";
 import { delayed } from "./network.ts";
+import { showOver } from "./over.ts";
 import { OwnBird } from "./predict.ts";
 import { showRole } from "./roles.ts";
 import { playSounds } from "./sounds.ts";
@@ -107,6 +108,7 @@ function showSnapshot(snapshot: Snapshot): void {
   showAction(status, snapshot);
   showFate(status);
   showMeeting(status, snapshot.tick);
+  showOver(status);
   playSounds(status, snapshot);
   showKnown(status, snapshot);
   const count = status.crew.length;

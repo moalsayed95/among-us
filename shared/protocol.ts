@@ -36,7 +36,7 @@ export type ClientMessage =
   | { type: "end" };
 
 /** Where a match is. The server moves it along, browsers only show it. */
-export type Phase = "lobby" | "dealing" | "roaming" | "meeting" | "voting" | "verdict";
+export type Phase = "lobby" | "dealing" | "roaming" | "meeting" | "voting" | "verdict" | "over";
 
 /** Keepers keep the lamp burning. Wreckers try to put it out. */
 export type Role = "keeper" | "wrecker";
@@ -59,6 +59,9 @@ export type PlayerView = {
 
 /** What stays behind when a bird is dragged under. */
 export type Lantern = { id: string; bird: number; x: number; y: number };
+
+/** How a match ended: the lamp is fed, the Wreckers are gone, or too few are left. */
+export type Outcome = { winner: Role; reason: "lamp" | "caught" | "outnumbered" };
 
 /** Server to browser, 20 times a second: only what changes all the time. */
 export type Snapshot = {
@@ -115,6 +118,8 @@ export type Status = {
   /** The tick from which you can ring the bell, or null if you already did. */
   bellReadyAt: number | null;
   meeting: MeetingView | null;
+  /** Null until the match is over. Only then does everyone learn every role. */
+  outcome: (Outcome & { wreckers: string[] }) | null;
   /** Your own jobs. A Wrecker has a list too, to pretend with. */
   jobs: Job[];
   /** The job you are working on, and the ticks between which that happens. */

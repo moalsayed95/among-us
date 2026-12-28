@@ -1,33 +1,36 @@
-// The bar below the island: who we wait for, and the host's start button.
+// The bar below the island: who we wait for, and the buttons only the host has.
 import { BIRDS, MIN_PLAYERS, type Status } from "../shared/protocol.ts";
 import { setText } from "./text.ts";
 
 const text = document.querySelector<HTMLElement>("#lobby-text")!;
-const button = document.querySelector<HTMLButtonElement>("#start")!;
+const start = document.querySelector<HTMLButtonElement>("#start")!;
+const end = document.querySelector<HTMLButtonElement>("#end")!;
+const again = document.querySelector<HTMLButtonElement>("#again")!;
 
-/** Calls `onPress` with what the host wants: start in the lobby, end in a match. */
+/** Calls `onPress` with what the host wants. "end" leads back to the lobby. */
 export function onHostButton(onPress: (type: "start" | "end") => void): void {
-  button.addEventListener("click", () => {
-    onPress(button.dataset.action === "end" ? "end" : "start");
-    button.blur();
-  });
+  for (const [button, type] of [[start, "start"], [end, "end"], [again, "end"]] as const) {
+    button.addEventListener("click", () => {
+      onPress(type);
+      button.blur();
+    });
+  }
 }
 
 export function showLobby(status: Status): void {
   const isHost = status.host === status.you;
   const inLobby = status.phase === "lobby";
   const missing = MIN_PLAYERS - status.crew.length;
-  const host = status.crew.find((player) => player.id === status.host);
+  const host = BIRDS[status.crew.find((member) => member.id === status.host)?.bird ?? 0];
 
-  // Hiding the button is only polite. The server checks who sent "start".
-  button.hidden = !isHost;
-  button.disabled = inLobby && missing > 0;
-  button.dataset.action = inLobby ? "start" : "end";
-  setText(button, inLobby ? "Start the match" : "End the match");
+  // Hiding a button is only polite. The server checks who sent the message.
+  start.hidden = !isHost || !inLobby;
+  start.disabled = missing > 0;
+  end.hidden = !isHost || inLobby || status.phase === "over";
+  again.hidden = !isHost;
 
   if (!inLobby) setText(text, "");
   else if (missing > 0) setText(text, `Waiting for ${missing} more ${missing === 1 ? "bird" : "birds"}`);
-  else if (isHost) setText(text, "Everyone is here");
-  else setText(text, `${BIRDS[host?.bird ?? 0]} starts the match`);
+  else setText(text, isHost ? "Everyone is here" : `The ${host} starts the match`);
   text.hidden = text.textContent === "";
 }

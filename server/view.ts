@@ -63,6 +63,10 @@ export function statusFor(viewer: Player, match: Match): Status {
     })),
     bellReadyAt: viewer.hasRung ? null : match.bellReadyAt,
     meeting: meetingFor(match.meeting),
+    outcome: match.outcome && {
+      ...match.outcome,
+      wreckers: [...match.players.values()].filter((p) => p.role === "wrecker").map((p) => p.id),
+    },
     jobs: viewer.jobs.map(({ id, step }) => ({ id, step })),
     work: viewer.work && {
       id: viewer.work.job.id,

@@ -170,7 +170,7 @@
         line-height: 1.15;
       }
       #roll button:enabled:hover { background: #246476; }
-      #roll canvas { grid-row: span 2; width: 46px; height: 46px; border-radius: 8px; background: #2c6472; }
+      #roll canvas { grid-row: span 2; position: static; width: 46px; height: 46px; border-radius: 8px; background: #2c6472; }
       #roll b { align-self: end; font-size: 15px; }
       #roll b.fellow { color: #c9a7ff; }
       #roll small { align-self: start; min-height: 15px; font-size: 12px; color: #b9d3d6; }
@@ -216,6 +216,30 @@
       .action span { position: relative; }
       .action .fill { position: absolute; inset: 0 auto 0 0; background: #f0701a; }
 
+      #over {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        padding: 16px;
+        text-align: center;
+        overflow: auto;
+        animation: arrive 0.6s;
+      }
+      #over[hidden], #over [hidden] { display: none; }
+      #over[data-winner="keeper"] { background: radial-gradient(circle at 50% 20%, #c87a26, #6f3c1b 34%, #0c2b36 80%); }
+      #over[data-winner="wrecker"] { background: radial-gradient(circle at 50% 20%, #40306b, #1a1330 45%, #07080f 85%); }
+      #over h2 { margin: 0; font-size: clamp(38px, 6.4vw, 72px); line-height: 1.05; }
+      #over p { margin: 4px 0; font-size: 21px; }
+      #over #over-result { font-size: 27px; color: #ffd166; }
+      #over-birds { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 860px; margin: 18px 0; padding: 0; list-style: none; }
+      #over-birds li { display: grid; justify-items: center; width: 128px; padding: 10px 6px; border-radius: 12px; background: rgb(8 24 34 / 0.72); font-size: 15px; }
+      #over-birds li.wrecker { background: #c9a7ff; color: #22133d; }
+      #over-birds canvas { position: static; width: 72px; height: 72px; }
+      #over #again { font-size: 19px; padding: 12px 24px; }
+      #end { background: #2c6472; color: #f4f1de; }
+
       #reveal {
         position: absolute;
         inset: 0;
@@ -258,8 +282,8 @@
     <header>
       <h1>Wrecklight</h1>
       <span id="status" role="status">Connecting…</span>
-      <span>Move with WASD or the arrow keys</span>
-      <span id="role" hidden></span>
+            <span id="role" hidden></span>
+      <button id="end" type="button" hidden>End the match</button>
       <button id="sound" type="button">Sound on</button>
       <button id="invite" type="button">Copy invite link</button>
     </header>
@@ -311,6 +335,14 @@
             <input type="text" maxlength="140" aria-label="Say something" autocomplete="off" />
             <button type="submit">Say</button>
           </form>
+        </section>
+        <section id="over" aria-live="polite" hidden>
+          <h2></h2>
+          <p id="over-reason"></p>
+          <p id="over-result"></p>
+          <ul id="over-birds"></ul>
+          <button id="again" type="button" hidden>Play again</button>
+          <p id="over-waiting"></p>
         </section>
         <section id="fate" aria-live="assertive" hidden>
           <h2></h2>

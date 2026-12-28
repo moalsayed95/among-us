@@ -72,7 +72,7 @@ result("Join again in a second tab", code === CLOSE.matchRunning, "The match has
 const expected = {
   snapshot: "type tick lastStep players".split(" "),
   said: "type from text".split(" "),
-  status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt lanterns bellReadyAt meeting jobs work lamp".split(" "),
+  status: "type you phase phaseEndsAt host crew role fellowWreckers alive strikeReadyAt lanterns bellReadyAt meeting outcome jobs work lamp".split(" "),
   player: "id bird x y working".split(" "),
 };
 const leaks = new Map<string, string>();
@@ -83,6 +83,7 @@ for (const text of cheat.messages) {
   if (extra.length > 0) leaks.set("The message", extra.join(", "));
   if (message.type === "said") continue;
   if (message.type === "status") {
+    if (message.outcome) leaks.set("outcome", "roles before the end");
     if (message.fellowWreckers.length > 0) leaks.set("fellowWreckers", "not empty");
     continue;
   }

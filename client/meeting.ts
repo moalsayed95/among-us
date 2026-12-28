@@ -9,6 +9,7 @@ import {
 } from "../shared/protocol.ts";
 import { TICKS_PER_SECOND } from "../shared/ticks.ts";
 import { coatOf, drawBird } from "./art/bird.ts";
+import { portrait, STANDING } from "./portrait.ts";
 import { setText } from "./text.ts";
 
 const panel = document.querySelector<HTMLElement>("#meeting")!;
@@ -189,22 +190,6 @@ export function bubblesNow(): Map<string, string> {
   const now = performance.now();
   for (const [id, { until }] of bubbles) if (until < now) bubbles.delete(id);
   return new Map([...bubbles].map(([id, { text }]) => [id, text]));
-}
-
-const portraits = new Map<number, HTMLCanvasElement>();
-const STANDING = { yaw: Math.PI / 2 - 0.5, stride: 0, walking: 0, time: 1 };
-
-function portrait(bird: number): HTMLCanvasElement {
-  const known = portraits.get(bird);
-  if (known) return known;
-  const picture = document.createElement("canvas");
-  picture.width = picture.height = 96;
-  const brush = picture.getContext("2d")!;
-  brush.translate(48, 104);
-  brush.scale(1.32, 1.32);
-  drawBird(brush, bird, STANDING);
-  portraits.set(bird, picture);
-  return picture;
 }
 
 function drawBoat(picture: HTMLCanvasElement, bird: number): void {
