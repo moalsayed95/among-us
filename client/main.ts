@@ -7,6 +7,7 @@ import {
   type Snapshot,
   type Status,
 } from "../shared/protocol.ts";
+import { lightReach } from "../shared/light.ts";
 import { tideAt } from "../shared/tide.ts";
 import { onAction, showAction } from "./actions.ts";
 import { draw } from "./draw.ts";
@@ -97,6 +98,7 @@ function frame(now: number): void {
     spots: status.meeting ? [] : spotsOf(status),
     bubbles: bubblesNow(),
     isMeeting: status.meeting !== null,
+    ...(use.dark && status.phase === "roaming" && status.alive && { light: lightReach(status.role) }),
     lamp: status.phase === "lobby" ? 1 : lamp.done / lamp.total,
   });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);

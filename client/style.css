@@ -260,8 +260,10 @@ body:not([data-phase="lobby"]) #walk, [data-view="island"] :is(#jetty, #lobby h1
 #known { width: 300px; padding: 16px 18px; overflow: auto; background: var(--ink); }
 #known h2 { margin-bottom: 10px; font-size: 20px; }
 #known table { width: 100%; border-spacing: 0 3px; }
-#known td:last-child { text-align: right; color: var(--lamp); }
-#known .secret td:last-child { color: var(--mist); }
+#known td { color: var(--lamp); font-size: 15px; }
+#known td:first-child { color: var(--foam); }
+#known td:last-child { text-align: right; }
+#known td.secret { color: var(--mist); font-style: italic; }
 #known summary { margin-top: 12px; cursor: pointer; }
 #known pre { font: 13px / 1.4 ui-monospace, monospace; }
 

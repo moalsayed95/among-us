@@ -1,6 +1,5 @@
 // Every sound is made here from tones and noise. There are no recordings.
-import { BELL } from "../shared/map.ts";
-import type { Snapshot, Status } from "../shared/protocol.ts";
+import type { PlayerView, Snapshot, Status } from "../shared/protocol.ts";
 import { tideAt } from "../shared/tide.ts";
 
 const button = document.querySelector<HTMLButtonElement>("#sound")!;
@@ -62,12 +61,12 @@ function bell(strokes: number): void {
   }
 }
 
-let before: { status: Status; tick: number } | null = null;
+let before: { status: Status; tick: number; players: PlayerView[] } | null = null;
 
 /** Compare with a moment ago, and play what changed. */
 export function playSounds(status: Status, { tick, players }: Snapshot): void {
   const last = before;
-  before = { status, tick };
+  before = { status, tick, players };
   if (!last || last.status.phase === "lobby") return;
 
   if (tideAt(last.tick) !== tideAt(tick) && status.phase !== "lobby") water(2.6, 0.22, 260, 900);
@@ -87,11 +86,9 @@ export function playSounds(status: Status, { tick, players }: Snapshot): void {
     tone(784, 0.4, 0.12, 0.11);
   }
 
-  // Only a splash you could also see. Otherwise a sound would tell too much.
-  const you = players.find((player) => player.id === status.you) ?? BELL;
-  for (const lantern of status.lanterns) {
-    const isNew = !last.status.lanterns.some(({ id }) => id === lantern.id);
-    const isNear = Math.abs(lantern.x - you.x) < 680 && Math.abs(lantern.y - you.y) < 380;
-    if (isNew && (isNear || lantern.id === status.you)) water(0.8, 0.5, 1400, 240);
+  // Only a splash you saw. A lantern that you find later fell in silence.
+  for (const { id } of status.lanterns) {
+    const isNew = !last.status.lanterns.some((lantern) => lantern.id === id);
+    if (isNew && last.players.some((player) => player.id === id)) water(0.8, 0.5, 1400, 240);
   }
 }

@@ -15,6 +15,7 @@ import {
 } from "../shared/map.ts";
 import { BIRDS, type Lantern, type PlayerView } from "../shared/protocol.ts";
 import { drawBird } from "./art/bird.ts";
+import { drawDark, lightAt } from "./art/dark.ts";
 import { ageOf, drawLantern, forgetLanterns } from "./art/lantern.ts";
 import { drawChannels } from "./art/channels.ts";
 import { type Brush, DISPLAY, FOAM, FONT, INK, LAMP, VIOLET } from "./art/brush.ts";
@@ -43,6 +44,8 @@ export type Scene = {
   bubbles?: Map<string, string>;
   /** In a meeting everyone looks at the bell, wherever their bird is. */
   isMeeting?: boolean;
+  /** How far your light reaches now, or nothing where everyone sees everything. */
+  light?: number;
   /** How well the lamp burns, from 0 to 1. */
   lamp?: number;
 };
@@ -114,6 +117,7 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
   drawChannels(brush, scene.tick, time);
   if (scene.ghost) drawGhost(brush, scene.ghost);
 
+  const sawBefore = new Set(motions.keys());
   const things: { y: number; draw: () => void }[] = [];
   for (const thing of standing) {
     if (!isOnScreen(thing, view)) continue;
@@ -138,18 +142,24 @@ export function draw(canvas: HTMLCanvasElement, scene: Scene): void {
     });
   }
   for (const lantern of scene.lanterns ?? []) {
-    things.push({ y: lantern.y, draw: () => drawLantern(brush, lantern, ageOf(lantern, time)) });
+    // Only somebody who saw the bird a moment ago can have seen the splash.
+    const age = ageOf(lantern, time, sawBefore.has(lantern.id));
+    things.push({ y: lantern.y, draw: () => drawLantern(brush, lantern, age) });
   }
   things.sort((a, b) => a.y - b.y);
   for (const thing of things) thing.draw();
 
   drawNight(brush, view, [...scene.players, ...(scene.lanterns ?? [])], time, scene.lamp ?? 1);
   drawRain(brush, view, time);
+  const { light } = scene;
+  if (you && light) drawDark(brush, view, you, light);
   // Names come last, so night and walls never make them hard to read.
   for (const player of scene.players) {
     const isFellow = scene.fellowWreckers?.includes(player.id) ?? false;
+    brush.globalAlpha = you && light ? lightAt(you, player, light) : 1;
     drawName(brush, player, player.id === scene.you, isFellow);
   }
+  brush.globalAlpha = 1;
   for (const player of scene.players) {
     const text = scene.bubbles?.get(player.id);
     if (text) drawBubble(brush, player, text);
