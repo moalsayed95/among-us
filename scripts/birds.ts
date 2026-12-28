@@ -1,51 +1,62 @@
-// Fill a room with birds that wander around, so one person can try a match:
-//   npm run birds -- ROOMCODE 3
-// They are ordinary players. They use the same messages as a browser.
+// Fill a room with practice birds, so one person can play a whole match:
+//   npm run birds -- ROOMCODE 6
+// They are ordinary players over ordinary connections. Start them before or after
+// you open the page. They wait outside until a person is there to be the host.
 import { WebSocket } from "ws";
-import { isRoomCode, type Keys, MAX_PLAYERS, type ServerMessage, type Phase } from "../shared/protocol.ts";
-import { STEP_SECONDS } from "../shared/world.ts";
+import { isRoomCode, MAX_PLAYERS, type ServerMessage } from "../shared/protocol.ts";
+import { STEP_SECONDS } from "../shared/ticks.ts";
+import { Brain } from "./brain.ts";
 
 const room = (process.argv[2] ?? "").toUpperCase();
-const count = Number(process.argv[3] ?? 3);
+const count = Number(process.argv[3] ?? 6);
 const port = process.env.PORT ?? 3000;
+const RETRY_MS = 2000;
 
 if (!isRoomCode(room) || !Number.isInteger(count) || count < 1 || count >= MAX_PLAYERS) {
   console.error(`Usage: npm run birds -- ROOMCODE [1 to ${MAX_PLAYERS - 1}]`);
   process.exit(1);
 }
 
-for (let i = 0; i < count; i++) addBird();
-console.log(`${count} birds are joining room ${room} on port ${port}. Press Ctrl+C to remove them.`);
+console.log(`${count} practice birds for http://localhost:${port}/?room=${room}. Press Ctrl+C to stop.`);
+/** The ids of the birds that are in the room now. */
+const ours = new Set<string>();
+let joining = 0;
+addBird();
 
 function addBird(): void {
   const socket = new WebSocket(`ws://localhost:${port}/ws?room=${room}`);
-  let phase: Phase = "lobby";
-  let number = 0;
-  let stepsLeft = 0;
-  let keys: Keys | null = null;
+  const brain = new Brain();
+  let id = "";
+  joining += 1;
 
   const timer = setInterval(() => {
-    if (socket.readyState !== WebSocket.OPEN || phase === "dealing") return;
-    if (stepsLeft-- <= 0) {
-      stepsLeft = 10 + Math.random() * 30;
-      keys = Math.random() < 0.4 ? null : randomKeys(); // now and then, stand still
-    }
-    if (keys) socket.send(JSON.stringify({ type: "input", number: ++number, keys }));
+    if (socket.readyState !== WebSocket.OPEN) return;
+    for (const message of brain.act()) socket.send(JSON.stringify(message));
   }, STEP_SECONDS * 1000);
 
   socket.on("message", (data) => {
-    const message = JSON.parse(data.toString()) as ServerMessage;
-    if (message.type === "status") phase = message.phase;
-  });
-  socket.on("error", (error) => console.error(`Could not connect: ${error.message}`));
-  socket.on("close", (_, reason) => {
-    clearInterval(timer);
-    console.log(`A bird left. ${reason}`);
-  });
-}
+    brain.hear(JSON.parse(data.toString()) as ServerMessage);
+    const { status } = brain;
+    if (!status) return;
+    if (!id) {
+      id = status.you;
+      ours.add(id);
+      joining -= 1;
+    }
 
-function randomKeys(): Keys {
-  const across = Math.floor(Math.random() * 3);
-  const along = Math.floor(Math.random() * 3);
-  return { left: across === 0, right: across === 1, up: along === 0, down: along === 1 };
+    // Only a person should start a match, so a bird that would be the host leaves.
+    // With no people left, all birds leave, or a reload would find the door closed.
+    const isAlone = status.crew.every((member) => ours.has(member.id));
+    const isOver = status.phase === "lobby" || status.phase === "over";
+    if (isAlone || (isOver && status.host === id)) socket.close();
+    else if (status.phase === "lobby" && ours.size + joining < count) addBird();
+  });
+  socket.on("error", () => {}); // "close" follows
+  socket.on("close", () => {
+    clearInterval(timer);
+    if (id) ours.delete(id);
+    else joining -= 1;
+    // The last bird out keeps looking whether someone has come.
+    if (ours.size + joining === 0) setTimeout(addBird, RETRY_MS);
+  });
 }

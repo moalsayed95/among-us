@@ -51,7 +51,7 @@ export const JOBS: JobInfo[] = [
       at("Weather room", 2620, 1200, "Mark the chart", 3),
     ],
   },
-  { name: "Warn the ships", steps: [at("Weather room", 2705, 1190, "Send the warning", 6)] },
+  { name: "Warn the ships", steps: [at("Weather room", 2735, 1240, "Send the warning", 6)] },
   { name: "Look out for sails", steps: [at("Weather room", 2680, 1065, "Look out to sea", 5)] },
   { name: "Caulk the rowboat", steps: [at("Boathouse", 930, 1665, "Fill the cracks", 7)] },
   { name: "Grease the oars", steps: [at("Boathouse", 850, 1555, "Grease the oars", 4)] },

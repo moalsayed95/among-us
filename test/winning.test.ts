@@ -6,8 +6,7 @@ import { strike } from "../server/strike.ts";
 import { statusFor } from "../server/view.ts";
 import { JOBS } from "../shared/jobs.ts";
 import { TALK_TICKS, VERDICT_TICKS } from "../shared/meeting.ts";
-import { STRIKE_REST } from "../shared/strike.ts";
-import { play, wait } from "./running.ts";
+import { play, rest, wait } from "./running.ts";
 
 const GRASS = { x: 1300, y: 1570 };
 
@@ -15,7 +14,7 @@ test("the Wreckers win once they are as many as the Keepers", () => {
   const { match, players } = play({ wreckers: [1] });
   for (const player of players) Object.assign(player, GRASS);
   for (const left of [2, 1]) {
-    wait(match, STRIKE_REST);
+    rest(match);
     assert.equal(match.phase, "roaming", `${left + 1} Keepers left`);
     assert.ok(strike(match, players[1]!));
     advance(match);
@@ -40,7 +39,7 @@ test("the Keepers win when every job is done, also the jobs of an Echo", () => {
 
 test("the Keepers win when the last Wrecker is rowed away, after the verdict", () => {
   const { match, players } = play({ wreckers: [1], count: 5 });
-  wait(match, STRIKE_REST);
+  rest(match);
   Object.assign(players[0]!, GRASS);
   Object.assign(players[1]!, GRASS);
   strike(match, players[1]!);

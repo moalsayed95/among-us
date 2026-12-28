@@ -9,9 +9,8 @@ import { statusFor } from "../server/view.ts";
 import { BELL } from "../shared/map.ts";
 import { BELL_REST, TALK_TICKS, VERDICT_TICKS, VOTE_TICKS } from "../shared/meeting.ts";
 import { parseClientMessage } from "../shared/protocol.ts";
-import { STRIKE_REST } from "../shared/strike.ts";
 import { TICKS_PER_SECOND } from "../shared/ticks.ts";
-import { play, wait } from "./running.ts";
+import { play, rest, wait } from "./running.ts";
 
 const GRASS = { x: 1300, y: 1570 };
 const AT_BELL = { x: BELL.x, y: BELL.y + 60 };
@@ -19,7 +18,7 @@ const AT_BELL = { x: BELL.x, y: BELL.y + 60 };
 /** Eight birds, 1 and 2 are Wreckers, and 1 has just dragged 0 under. */
 function afterStrike() {
   const { match, players } = play({ wreckers: [1, 2], count: 8 });
-  wait(match, STRIKE_REST);
+  rest(match);
   Object.assign(players[0]!, GRASS);
   Object.assign(players[1]!, GRASS);
   assert.ok(strike(match, players[1]!));
@@ -67,7 +66,7 @@ test("the living learn who is missing at the roll call, not before", () => {
 
 test("a strike that arrives after the meeting began does nothing", () => {
   const { match, players } = play({ wreckers: [1] });
-  wait(match, STRIKE_REST);
+  rest(match);
   for (const player of players) Object.assign(player, AT_BELL);
   // Both messages arrive in the same tick. The bell was first.
   assert.equal(ring(match, players[2]!), true);

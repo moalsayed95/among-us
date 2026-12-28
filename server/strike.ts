@@ -1,5 +1,5 @@
 // A Wrecker drags a Keeper under. The Keeper becomes an Echo and leaves a lantern.
-import { nearestWithinReach, STRIKE_REST } from "../shared/strike.ts";
+import { nearestWithinReach, strikeRest } from "../shared/strike.ts";
 import { stopWork } from "./jobs.ts";
 import type { Match, Player } from "./match.ts";
 
@@ -16,7 +16,7 @@ export function strike(match: Match, by: Player): boolean {
   const victim = nearestWithinReach(by, keepers);
   if (!victim) return false;
 
-  by.strikeReadyAt = match.tick + STRIKE_REST;
+  by.strikeReadyAt = match.tick + strikeRest(match.dealtTo);
   stopWork(by);
   match.lanterns.push({ id: victim.id, bird: victim.bird, x: victim.x, y: victim.y });
   becomeEcho(victim);
@@ -30,5 +30,6 @@ export function becomeEcho(player: Player): void {
 
 /** Nobody can strike in the first moments of a round. */
 export function restWreckers(match: Match): void {
-  for (const player of match.players.values()) player.strikeReadyAt = match.tick + STRIKE_REST;
+  const ready = match.tick + strikeRest(match.dealtTo);
+  for (const player of match.players.values()) player.strikeReadyAt = ready;
 }

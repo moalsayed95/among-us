@@ -67,6 +67,8 @@ export type Match = {
   phaseEndsAt: number | null;
   nextId: number;
   players: Map<string, Player>;
+  /** How many players got a role when this match began. */
+  dealtTo: number;
   /** Where birds were dragged under since the last meeting. */
   lanterns: Lantern[];
   /** Who was missing at the last roll call. */
@@ -85,6 +87,7 @@ export function createMatch(): Match {
     phaseEndsAt: null,
     nextId: 1,
     players: new Map(),
+    dealtTo: 0,
     lanterns: [],
     missing: new Set(),
     bellReadyAt: 0,
@@ -115,6 +118,7 @@ export function startMatch(match: Match, by: Player, pick: Pick = randomInt): bo
   if (match.players.size < MIN_PLAYERS) return false;
 
   match.phase = "dealing";
+  match.dealtTo = match.players.size;
   match.phaseEndsAt = match.tick + DEALING_TICKS;
   for (const player of match.players.values()) {
     Object.assign(player, startingPlace(player.bird, MAX_PLAYERS));

@@ -1,4 +1,5 @@
 // A match that is already under way, with Wreckers we choose. For tests only.
+import { strikeRest } from "../shared/strike.ts";
 import { addPlayer, advance, createMatch, DEALING_TICKS, type Match, startMatch } from "../server/match.ts";
 
 export function play({ wreckers, count = 4, seed = 7 }: { wreckers: number[]; count?: number; seed?: number }) {
@@ -14,3 +15,6 @@ export function play({ wreckers, count = 4, seed = 7 }: { wreckers: number[]; co
 export function wait(match: Match, ticks: number): void {
   for (let i = 0; i < ticks; i++) advance(match);
 }
+
+/** Until the Wreckers can strike. */
+export const rest = (match: Match): void => wait(match, strikeRest(match.dealtTo));

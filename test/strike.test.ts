@@ -5,8 +5,8 @@ import type { Player } from "../server/match.ts";
 import { strike } from "../server/strike.ts";
 import { Post, snapshotFor, statusFor } from "../server/view.ts";
 import { nextStep } from "../shared/jobs.ts";
-import { STRIKE_REACH, STRIKE_REST } from "../shared/strike.ts";
-import { play, wait } from "./running.ts";
+import { STRIKE_REACH } from "../shared/strike.ts";
+import { play, rest } from "./running.ts";
 
 const GRASS = { x: 1300, y: 1570 };
 
@@ -16,7 +16,7 @@ test("only a rested Wrecker can strike, and only a Keeper close by", () => {
   Object.assign(wrecker, GRASS);
   Object.assign(fellow, { x: GRASS.x + 20, y: GRASS.y });
   assert.equal(strike(match, wrecker), false, "too early");
-  wait(match, STRIKE_REST);
+  rest(match);
   assert.equal(strike(match, wrecker), false, "a fellow Wrecker does not count");
   Object.assign(keeper, { x: GRASS.x + STRIKE_REACH + 5, y: GRASS.y });
   assert.equal(strike(match, wrecker), false, "too far");
@@ -32,7 +32,7 @@ test("only a rested Wrecker can strike, and only a Keeper close by", () => {
 
 test("nobody can strike through a wall", () => {
   const { match, players } = play({ wreckers: [1] });
-  wait(match, STRIKE_REST);
+  rest(match);
   // The north wall of the cottage is between them.
   Object.assign(players[1]!, { x: 900, y: 500 });
   Object.assign(players[0]!, { x: 900, y: 450 });
@@ -42,7 +42,7 @@ test("nobody can strike through a wall", () => {
 test("the living receive nothing about an Echo, and Echoes see everyone", () => {
   const { match, players } = play({ wreckers: [1] });
   const [echo, wrecker, living] = players as [Player, Player, Player];
-  wait(match, STRIKE_REST);
+  rest(match);
   Object.assign(wrecker, GRASS);
   Object.assign(echo, GRASS);
   strike(match, wrecker);
@@ -66,7 +66,7 @@ test("the living receive nothing about an Echo, and Echoes see everyone", () => 
 test("a bystander cannot tell which of two Wreckers struck", () => {
   const messages = (striker: number) => {
     const { match, players } = play({ wreckers: [1, 2], count: 8 });
-    wait(match, STRIKE_REST);
+    rest(match);
     for (const i of [0, 1, 2]) Object.assign(players[i]!, GRASS);
     assert.ok(strike(match, players[striker]!));
     return new Post().next(players[3]!, match);

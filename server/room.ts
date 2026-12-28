@@ -1,21 +1,10 @@
 // One room: a match, the sockets of the people in it, and the clock that runs it.
 import type { WebSocket } from "ws";
-import { type ClientMessage, CLOSE, parseClientMessage } from "../shared/protocol.ts";
+import { CLOSE, parseClientMessage, type Said } from "../shared/protocol.ts";
 import { STEP_SECONDS } from "../shared/world.ts";
-import {
-  addPlayer,
-  addStep,
-  advance,
-  createMatch,
-  endMatch,
-  type Player,
-  removePlayer,
-  startMatch,
-} from "./match.ts";
-import { startWork, stopWork } from "./jobs.ts";
-import { readyToVote, report, ring, vote } from "./meeting.ts";
-import { strike } from "./strike.ts";
-import { mayHear, say } from "./talk.ts";
+import { act } from "./act.ts";
+import { addPlayer, advance, createMatch, type Player, removePlayer } from "./match.ts";
+import { mayHear } from "./talk.ts";
 import { Post } from "./view.ts";
 
 // If a browser falls this far behind, skip its messages instead of queueing
@@ -52,7 +41,8 @@ export class Room {
 
     socket.on("message", (data) => {
       const message = parseClientMessage(data.toString());
-      if (message) this.#act(player, message);
+      const said = message && act(this.#match, player, message);
+      if (said) this.#pass(said, player);
     });
 
     socket.on("close", () => {
@@ -65,47 +55,11 @@ export class Room {
     });
   }
 
-  /** Messages are handled one at a time, in the order in which they arrive. */
-  #act(player: Player, message: ClientMessage): void {
-    const match = this.#match;
-    switch (message.type) {
-      case "input":
-        addStep(player, { number: message.number, keys: message.keys });
-        break;
-      case "work":
-        if (message.on) startWork(match, player);
-        else stopWork(player);
-        break;
-      case "strike":
-        strike(match, player);
-        break;
-      case "report":
-        report(match, player);
-        break;
-      case "ring":
-        ring(match, player);
-        break;
-      case "ready":
-        readyToVote(match, player);
-        break;
-      case "vote":
-        vote(match, player, message.for);
-        break;
-      case "say": {
-        const said = say(match, player, message.text);
-        if (!said) break;
-        const text = JSON.stringify(said);
-        for (const [listener, { socket }] of this.#lines) {
-          if (mayHear(listener, player)) socket.send(text);
-        }
-        break;
-      }
-      case "start":
-        startMatch(match, player);
-        break;
-      case "end":
-        endMatch(match, player);
-        break;
+  /** Speech goes out at once, to everyone who may hear it. */
+  #pass(said: Said, from: Player): void {
+    const text = JSON.stringify(said);
+    for (const [listener, { socket }] of this.#lines) {
+      if (mayHear(listener, from)) socket.send(text);
     }
   }
 
