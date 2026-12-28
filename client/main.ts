@@ -1,6 +1,7 @@
 // The browser side: walk your own bird, send its steps, and draw everyone.
 import { type ClientMessage, isRoomCode, type Keys, type Snapshot } from "../shared/protocol.ts";
 import { draw } from "./draw.ts";
+import { OtherBirds } from "./interpolate.ts";
 import { watchKeyboard } from "./keyboard.ts";
 import { delay, onCheat, showNumbers, use } from "./lab.ts";
 import { delayed } from "./network.ts";
@@ -17,6 +18,7 @@ const socket = new WebSocket(`${scheme}://${location.host}/ws?room=${room}`);
 let latest: Snapshot | null = null;
 let keys: Keys = { up: false, down: false, left: false, right: false };
 let ownBird: OwnBird | null = null;
+const otherBirds = new OtherBirds();
 
 // Both directions go through the lab's delay, which is zero in a normal game.
 const send = delayed(delay, (message: ClientMessage) => {
@@ -38,13 +40,14 @@ function frame(now: number): void {
     for (const step of ownBird.advance(seconds, keys)) send({ type: "input", ...step });
   }
 
+  // Two clocks in one picture: you are drawn now, everyone else a moment ago.
   const { you } = latest;
-  let players = latest.players;
-  if (use.prediction) {
-    const here = ownBird.position();
-    players = players.map((player) => (player.id === you ? { ...player, ...here } : player));
-  }
-  const ghost = use.ghost ? latest.players.find((player) => player.id === you) : undefined;
+  const mine = latest.players.find((player) => player.id === you);
+  const everyone = use.interpolation ? otherBirds.at(performance.now()) : latest.players;
+  const players = everyone.filter((player) => player.id !== you);
+  if (mine) players.push(use.prediction ? { ...mine, ...ownBird.position() } : mine);
+
+  const ghost = use.ghost ? mine : undefined;
   draw(canvas, { players, you, ghost });
   showNumbers(ownBird.unconfirmed, ownBird.corrections);
 }
@@ -54,6 +57,7 @@ socket.addEventListener("message", (event) => receive(JSON.parse(event.data) as 
 
 function showSnapshot(snapshot: Snapshot): void {
   latest = snapshot;
+  otherBirds.add(snapshot, performance.now());
   const count = latest.players.length;
   setStatus(`Room ${room}, ${count} ${count === 1 ? "bird" : "birds"} on the island`);
 

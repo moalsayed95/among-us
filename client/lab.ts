@@ -8,12 +8,13 @@ panel.hidden = !isOpen;
 
 export const delay: Delay = { lag: 0, jitter: 0 };
 /** What the lab can switch off, to compare before and after. */
-export const use = { prediction: true, ghost: false };
+export const use = { prediction: true, interpolation: true, ghost: false };
 
 if (isOpen) {
   slider("lag", (value) => (delay.lag = value));
   slider("jitter", (value) => (delay.jitter = value));
   checkbox("predict", (on) => (use.prediction = on));
+  checkbox("interpolate", (on) => (use.interpolation = on));
   checkbox("ghost", (on) => (use.ghost = on));
 }
 
