@@ -14,7 +14,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY shared ./shared
 COPY server ./server
-COPY client/index.html ./client/index.html
+COPY client/index.html client/style.css ./client/
+COPY client/fonts ./client/fonts
 COPY --from=build /app/dist ./dist
 USER node
 CMD ["node", "server/main.ts"]

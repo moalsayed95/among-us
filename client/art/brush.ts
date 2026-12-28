@@ -3,7 +3,13 @@ import type { Point } from "../../shared/map.ts";
 
 export type Brush = CanvasRenderingContext2D;
 
-export const FONT = "ui-rounded, 'Nunito', 'Segoe UI', system-ui, sans-serif";
+// The same values as in style.css, for text that is painted instead of written.
+export const FONT = "Figtree, system-ui, sans-serif";
+export const DISPLAY = "'Bagel Fat One', 'Arial Rounded MT Bold', sans-serif";
+export const INK = "#08261e";
+export const FOAM = "#f1f8f3";
+export const LAMP = "#ffc83d";
+export const VIOLET = "#bca8f7";
 
 /** Random numbers that come out the same every time, so grass never flickers. */
 export function dice(seed: number): (from?: number, to?: number) => number {

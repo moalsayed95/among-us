@@ -13,6 +13,9 @@ const HEARTBEAT_MS = 15_000;
 const FILES: Record<string, { file: URL; type: string }> = {
   "/": { file: new URL("../client/index.html", import.meta.url), type: "text/html" },
   "/client.js": { file: new URL("../dist/client.js", import.meta.url), type: "text/javascript" },
+  "/style.css": { file: new URL("../client/style.css", import.meta.url), type: "text/css" },
+  "/fonts/bagel-fat-one.woff2": { file: new URL("../client/fonts/bagel-fat-one.woff2", import.meta.url), type: "font/woff2" },
+  "/fonts/figtree.woff2": { file: new URL("../client/fonts/figtree.woff2", import.meta.url), type: "font/woff2" },
 };
 
 export function createGameServer(): Server {
@@ -33,7 +36,7 @@ export function createGameServer(): Server {
     try {
       const body = await readFile(entry.file);
       response.writeHead(200, {
-        "content-type": `${entry.type}; charset=utf-8`,
+        "content-type": entry.type.startsWith("text/") ? `${entry.type}; charset=utf-8` : entry.type,
         "cache-control": "no-cache",
       });
       response.end(body);
